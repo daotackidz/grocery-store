@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16
+    container_name: grocery-db
+    environment:
+      POSTGRES_DB: grocery
+      POSTGRES_USER: grocery
+      POSTGRES_PASSWORD: grocery_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - grocery-data:/var/lib/postgresql/data
+
+volumes:
+  grocery-data:

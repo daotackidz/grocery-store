@@ -1,0 +1,14 @@
+{
+  "model": "sonnet",
+  "permissions": {
+    "allow": [
+      "Edit", "Write", "WebSearch", "WebFetch",
+      "Bash(dotnet:*)", "Bash(npm:*)", "Bash(npx:*)", "Bash(ng:*)",
+      "Bash(flutter:*)", "Bash(dart:*)", "Bash(adb:*)", "Bash(emulator:*)",
+      "Bash(psql:*)", "Bash(docker compose:*)", "Bash(curl:*)",
+      "Bash(git status:*)", "Bash(git diff:*)", "Bash(git add:*)", "Bash(git commit:*)",
+      "mcp__chrome-devtools", "mcp__mobile"
+    ],
+    "deny": ["Bash(git push:*)", "Bash(rm -rf:*)", "Read(./.env)"]
+  }
+}
