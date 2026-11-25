@@ -10,3 +10,4 @@ build/
 .env
 .claude/settings.local.json
 docs/test-evidence/*.png
+storage/

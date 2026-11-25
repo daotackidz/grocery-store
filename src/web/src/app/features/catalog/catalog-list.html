@@ -1,0 +1,56 @@
+<div class="page">
+  <div class="page-head">
+    <h1>{{ kind.title }}</h1>
+    <p-button [label]="kind.addLabel" icon="pi pi-plus" (onClick)="open(null)" />
+  </div>
+
+  @if (loadError()) {
+    <p-message severity="error">{{ loadError() }} <a href="javascript:void(0)" (click)="load()">Thử lại</a></p-message>
+  }
+
+  <div class="table-wrap">
+    <p-table [value]="items()" [loading]="loading()" dataKey="id">
+      <ng-template #header>
+        <tr>
+          <th>Tên</th>
+          @if (kind.hasNote) { <th>Ghi chú</th> }
+          <th class="tnum">Số sản phẩm</th>
+          <th>Hành động</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-i>
+        <tr>
+          <td>{{ i.name }}</td>
+          @if (kind.hasNote) { <td>{{ i.note }}</td> }
+          <td class="tnum">{{ i.productCount }}</td>
+          <td>
+            <p-button icon="pi pi-pencil" [text]="true" severity="secondary" ariaLabel="Sửa" title="Sửa" (onClick)="open(i)" />
+            <p-button icon="pi pi-trash" [text]="true" severity="danger" ariaLabel="Xóa" [disabled]="i.productCount > 0"
+                      [title]="i.productCount > 0 ? 'Còn ' + i.productCount + ' sản phẩm đang dùng' : 'Xóa'" (onClick)="remove(i)" />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td [attr.colspan]="kind.hasNote ? 4 : 3"><div class="empty"><i class="pi pi-inbox" aria-hidden="true"></i><span>{{ kind.empty }}</span></div></td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<p-dialog [header]="dialogTitle()" [(visible)]="dialog" [modal]="true" [style]="{ width: '440px', maxWidth: '95vw' }">
+  <form class="stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (formError()) { <p-message severity="error">{{ formError() }}</p-message> }
+    <app-field label="Tên *" for="cname" [error]="err('name')" [hint]="'Tối đa ' + kind.nameMax + ' ký tự.'">
+      <input pInputText id="cname" formControlName="name" [placeholder]="kind.namePlaceholder" [maxlength]="kind.nameMax" />
+    </app-field>
+    @if (kind.hasNote) {
+      <app-field label="Ghi chú" for="cnote" [error]="err('note')">
+        <input pInputText id="cnote" formControlName="note" maxlength="300" />
+      </app-field>
+    }
+    <div class="form-actions">
+      <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="dialog.set(false)" />
+      <p-button type="submit" label="Lưu" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>

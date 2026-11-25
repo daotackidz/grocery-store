@@ -80,7 +80,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 | docs/00-ke-hoach.md | pm | tất cả |
 | docs/01-nghiep-vu.md | ba | pm, db, designer, dev, tester |
 | docs/02-thiet-ke-db.md | db | backend-dev, tester |
-| docs/03-thiet-ke-ui.md + docs/mockups/ | designer | web-dev, mobile-dev |
+| docs/03-thiet-ke-ui.md + canvas https://claude.ai/artifact/4QmtCjJZfqxK69F9y9R5Cm | designer | web-dev, mobile-dev |
 | docs/04-api-contract.md | backend-dev | web-dev, mobile-dev, tester |
 | docs/05-test-cases.md | tester | pm |
 | docs/tasks.md | pm | tất cả (dev chỉ sửa cột Trạng thái của task mình) |
@@ -104,4 +104,4 @@ Agent không tự sửa file của agent khác. Thấy sai thì ghi vào mục "
 - API: http://localhost:5080 (Swagger/Scalar: /scalar)
 - Web: http://localhost:4200
 - App trên Android emulator gọi API qua http://10.0.2.2:5080
-- PostgreSQL: localhost:5432, db `grocery`, user `grocery`, pass `grocery_dev` (chỉ dùng dev)
+- PostgreSQL: localhost:5435, db `grocery`, user `grocery`, pass `grocery_dev` (chỉ dùng dev)

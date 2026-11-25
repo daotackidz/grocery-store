@@ -1,0 +1,11 @@
+.back { display: inline-flex; gap: 6px; align-items: center; margin-bottom: 12px; }
+.cancel-box { background: #fdecea; border: 1px solid #f5c2c0; color: #a12622; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 24px; margin: 0 0 16px; }
+.meta dt { font-size: 12px; color: var(--app-text-muted); }
+.meta dd { margin: 0; font-weight: 500; }
+.meta dd.tnum { text-align: left; }
+.code { font-size: 12px; color: var(--app-text-muted); }
+.nw { white-space: nowrap; }
+.total { text-align: right; margin-top: 12px; font-size: 16px; }
+.reason { width: 100%; margin-top: 4px; }
+.err { color: #a12622; }

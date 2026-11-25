@@ -16,7 +16,7 @@ Extension nên có: C# Dev Kit, Angular Language Service, Flutter, Markdown Prev
 ## 2. Mở dự án
 ```bash
 # giải nén, mở thư mục grocery-store bằng VS Code
-docker compose up -d                      # PostgreSQL ở localhost:5432
+docker compose up -d                      # PostgreSQL ở localhost:5435
 git init && git add . && git commit -m "init"
 ```
 Mở **Claude Code** trong VS Code. Lần đầu, Claude Code hỏi có bật MCP `chrome-devtools` và `mobile` trong `.mcp.json` không: chọn đồng ý.
@@ -49,7 +49,7 @@ Tạo file `.claude/settings.json` với quyền bạn chấp nhận. Mẫu dư�
 | Bước | Gõ trong Claude Code | Bạn làm gì |
 |---|---|---|
 | 1 | `/kickoff` | Trả lời câu hỏi nghiệp vụ, duyệt phạm vi MVP |
-| 2 | (kickoff tiếp tục) | Xem ERD trong `docs/02-thiet-ke-db.md`, mở `docs/mockups/*.html` trên Chrome, duyệt |
+| 2 | (kickoff tiếp tục) | Xem ERD trong `docs/02-thiet-ke-db.md`, mở canvas thiết kế https://claude.ai/artifact/4QmtCjJZfqxK69F9y9R5Cm, duyệt |
 | 3 | `/sprint GD0` | Scaffold 3 dự án |
 | 4 | `/sprint GD2` … `/sprint GD6` | Mỗi sprint tự giao task → verify → tester test → PM phân bug → dev sửa |
 | 5 | `/test web`, `/test app` | Test lại riêng một phần khi cần |

@@ -1,0 +1,63 @@
+<div class="page">
+  <div class="page-head">
+    <h1>Hóa đơn</h1>
+  </div>
+
+  <div class="filters">
+    <label class="date">Từ ngày
+      <input pInputText type="date" [ngModel]="dateFrom()" (ngModelChange)="dateFrom.set($event); refilter()" />
+    </label>
+    <label class="date">Đến ngày
+      <input pInputText type="date" [ngModel]="dateTo()" (ngModelChange)="dateTo.set($event); refilter()" />
+    </label>
+    <p-select [options]="sellers()" optionLabel="fullName" optionValue="id" [ngModel]="sellerId()" (ngModelChange)="sellerId.set($event); refilter()"
+              placeholder="Người bán" [showClear]="true" emptyMessage="Chưa có nhân viên" ariaLabel="Lọc theo người bán" />
+    <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="status()" (ngModelChange)="status.set($event); refilter()" ariaLabel="Lọc theo trạng thái" />
+    <span class="search">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input pInputText type="search" placeholder="Tìm theo mã hóa đơn" aria-label="Tìm hóa đơn"
+             [ngModel]="search()" (ngModelChange)="onSearchInput($event)" />
+    </span>
+    <p-button label="Xóa lọc" icon="pi pi-filter-slash" severity="secondary" [text]="true" (onClick)="clearFilters()" />
+  </div>
+
+  @if (dateInvalid()) {
+    <p-message severity="error">Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.</p-message>
+  }
+  @if (loadError()) {
+    <p-message severity="error">{{ loadError() }} <a href="javascript:void(0)" (click)="load()">Thử lại</a></p-message>
+  }
+
+  <div class="summary">Tổng cộng hóa đơn hoàn tất: <strong class="tnum">{{ completedTotal() | vnd }}</strong>
+    · <span>{{ completedCount() }} hóa đơn hoàn tất</span> · <span>{{ cancelledCount() }} hóa đơn đã hủy</span></div>
+
+  <div class="table-wrap">
+    <p-table [value]="items()" [lazy]="true" (onLazyLoad)="onLazy($event)" [loading]="loading()" dataKey="id"
+             [paginator]="true" [rows]="rows()" [first]="first()" [totalRecords]="total()" [rowsPerPageOptions]="[10, 20, 50]"
+             [tableStyle]="{ 'min-width': '52rem' }" currentPageReportTemplate="{first}-{last} / {totalRecords}" [showCurrentPageReport]="true">
+      <ng-template #header>
+        <tr>
+          <th>Mã</th>
+          <th>Thời gian</th>
+          <th>Người bán</th>
+          <th>Phương thức</th>
+          <th class="tnum">Tổng</th>
+          <th>Trạng thái</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-r>
+        <tr class="clickable" tabindex="0" (click)="open(r)" (keydown.enter)="open(r)">
+          <td class="nw"><a [routerLink]="['/hoa-don', r.id]" (click)="$event.stopPropagation()">{{ r.invoiceNo }}</a></td>
+          <td class="nw">{{ r.createdAt | vnTime }}</td>
+          <td>{{ r.sellerName }}</td>
+          <td>{{ paymentLabel(r.paymentMethod) }}</td>
+          <td class="tnum nw">{{ r.totalAmount | vnd }}</td>
+          <td><p-tag [severity]="r.status === 'Cancelled' ? 'danger' : 'success'" [value]="statusLabel(r.status)" /></td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="6"><div class="empty"><i class="pi pi-inbox" aria-hidden="true"></i><span>Không có hóa đơn nào trong bộ lọc này</span></div></td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

@@ -21,9 +21,9 @@ src/web/src/app/shared/    component dùng lại ≥ 2 nơi
 ```
 
 ## Quy tắc
-- Giao diện bám mockup trong docs/mockups/ và docs/03-thiet-ke-ui.md.
+- Giao diện bám canvas thiết kế (link từng màn ở docs/03-thiet-ke-ui.md mục 9) và tokens trong docs/03-thiet-ke-ui.md.
 - Gọi API đúng docs/04-api-contract.md; thiếu endpoint thì báo, không tự chế dữ liệu giả.
-- Text hiển thị tiếng Việt, định dạng tiền `1.234.000 ₫`.
+- Text hiển thị tiếng Việt, định dạng tiền `1.234.000 đ`.
 
 ## Verify bắt buộc
 `npm run build` và `npm test -- --watch=false` trong src/web đều pass. Cập nhật Trạng thái task.

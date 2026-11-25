@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/api_client.dart';
+import '../../core/auth.dart';
+import '../../core/theme.dart';
+import 'error_box.dart';
+
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _user = TextEditingController();
+  final _pass = TextEditingController();
+  bool _hide = true, _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _user.dispose();
+    _pass.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_user.text.trim().isEmpty || _pass.text.isEmpty) {
+      setState(() => _error = 'Vui lòng nhập tên đăng nhập và mật khẩu.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(authProvider.notifier)
+          .login(_user.text.trim(), _pass.text);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final notice = ref.watch(authProvider.select((s) => s.notice));
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(Icons.storefront, size: 56, color: cs.secondary),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Cửa hàng tạp hóa',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  if (notice != null && _error == null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                      child: Text(
+                        notice,
+                        key: const Key('login_notice'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: cs.onSurfaceVariant),
+                      ),
+                    ),
+                  TextField(
+                    key: const Key('login_username'),
+                    controller: _user,
+                    autocorrect: false,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Tên đăng nhập',
+                      hintText: 'VD: nguyenvanan',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  TextField(
+                    key: const Key('login_password'),
+                    controller: _pass,
+                    obscureText: _hide,
+                    onSubmitted: (_) => _submit(),
+                    decoration: InputDecoration(
+                      labelText: 'Mật khẩu',
+                      hintText: 'Nhập mật khẩu',
+                      suffixIcon: IconButton(
+                        key: const Key('login_toggle_password'),
+                        icon: Icon(
+                          _hide
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                        onPressed: () => setState(() => _hide = !_hide),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  if (_error != null)
+                    ErrorBox(key: const Key('login_error'), message: _error!),
+                  FilledButton(
+                    key: const Key('login_submit'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(56),
+                    ),
+                    onPressed: _busy ? null : _submit,
+                    child: _busy
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Đăng nhập'),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Text(
+                    'Quên mật khẩu? Liên hệ chủ cửa hàng để đặt lại mật khẩu.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

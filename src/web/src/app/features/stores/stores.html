@@ -1,0 +1,68 @@
+<div class="page">
+  <div class="page-head">
+    <h1>Cửa hàng</h1>
+    <p-button label="Thêm cửa hàng" icon="pi pi-plus" (onClick)="open(null)" />
+  </div>
+
+  @if (loadError()) {
+    <p-message severity="error">{{ loadError() }} <a href="javascript:void(0)" (click)="load()">Thử lại</a></p-message>
+  }
+
+  <div class="table-wrap">
+    <p-table [value]="items()" [loading]="loading()" dataKey="id">
+      <ng-template #header>
+        <tr><th>Tên</th><th>Mã</th><th>Địa chỉ</th><th>SĐT</th><th>Số Admin</th><th>Trạng thái</th><th>Hành động</th></tr>
+      </ng-template>
+      <ng-template #body let-s>
+        <tr>
+          <td><span class="dot" [style.background]="s.color"></span> {{ s.name }}</td>
+          <td>{{ s.storeCode }}</td>
+          <td>{{ s.address }}</td>
+          <td>{{ s.phone }}</td>
+          <td>
+            {{ s.adminCount }}
+            @if (!s.adminCount) { <p-tag severity="warn" value="Chưa có Admin" /> }
+          </td>
+          <td><p-tag [severity]="s.isActive ? 'success' : 'danger'" [value]="s.isActive ? 'Hoạt động' : 'Ngưng hoạt động'" /></td>
+          <td>
+            <p-button icon="pi pi-pencil" [text]="true" severity="secondary" ariaLabel="Sửa" title="Sửa" (onClick)="open(s)" />
+            <p-button icon="pi pi-shield" [text]="true" severity="secondary" ariaLabel="Quản trị viên" title="Quản trị viên" [routerLink]="['/cua-hang', s.id, 'quan-tri-vien']" />
+            <p-button [icon]="s.isActive ? 'pi pi-ban' : 'pi pi-replay'" [text]="true" [severity]="s.isActive ? 'danger' : 'secondary'"
+                      [ariaLabel]="s.isActive ? 'Ngưng hoạt động' : 'Mở lại hoạt động'" [title]="s.isActive ? 'Ngưng hoạt động' : 'Mở lại hoạt động'" (onClick)="toggleActive(s)" />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="7"><div class="empty"><i class="pi pi-inbox" aria-hidden="true"></i><span>Chưa có cửa hàng nào</span></div></td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<p-dialog [header]="editing() ? 'Sửa cửa hàng' : 'Thêm cửa hàng'" [(visible)]="dialog" [modal]="true" [style]="{ width: '480px', maxWidth: '95vw' }">
+  <form class="stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (formError()) { <p-message severity="error">{{ formError() }}</p-message> }
+    <app-field label="Tên cửa hàng *" for="sname" [error]="err('name')">
+      <input pInputText id="sname" formControlName="name" placeholder="VD: Tạp hóa Bà Tư" />
+    </app-field>
+    <app-field label="Mã cửa hàng *" for="scode" [error]="err('storeCode')"
+               [hint]="editing() ? 'Không sửa được sau khi lưu.' : '2-10 ký tự A-Z, 0-9. Không sửa được sau khi lưu.'">
+      <input pInputText id="scode" formControlName="storeCode" placeholder="VD: TH02" maxlength="10" (input)="upper()" />
+    </app-field>
+    <div class="field">
+      <label id="color-label">Màu nhận diện *</label>
+      <div class="swatches" role="radiogroup" aria-labelledby="color-label">
+        @for (c of colors; track c) {
+          <button type="button" class="swatch" [class.on]="c === color()" [style.background]="c" role="radio"
+                  [attr.aria-checked]="c === color()" [attr.aria-label]="'Màu ' + c" (click)="color.set(c)"></button>
+        }
+      </div>
+    </div>
+    <app-field label="Địa chỉ" for="saddr"><input pInputText id="saddr" formControlName="address" /></app-field>
+    <app-field label="Số điện thoại" for="sphone"><input pInputText id="sphone" formControlName="phone" inputmode="tel" /></app-field>
+    <div class="form-actions">
+      <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="dialog.set(false)" />
+      <p-button type="submit" label="Lưu" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>

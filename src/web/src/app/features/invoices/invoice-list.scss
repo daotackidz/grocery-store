@@ -1,0 +1,8 @@
+.filters { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.date { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--app-text-muted); }
+.search { position: relative; flex: 1 1 220px; max-width: 320px; }
+.search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--app-text-muted); }
+.search input { width: 100%; padding-left: 36px; }
+.summary { margin: 12px 0; }
+.nw { white-space: nowrap; }
+.clickable { cursor: pointer; }

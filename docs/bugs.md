@@ -4,6 +4,40 @@ Mức độ: `Blocker` · `Major` · `Minor` — Trạng thái: `Mới` · `Đã
 
 | ID | Mức độ | Nền tảng | Test case | Mô tả ngắn | Agent sửa | Task FIX | Trạng thái |
 |---|---|---|---|---|---|---|---|
+| BUG-001 | Minor | Web | UI-MOCKUP web-15 | Mockup In tem QR (web-15-in-tem.html) tràn ngang ở 1024px, khung Xem trước bị cắt (scrollWidth 1100 > 1024) | web-dev (khi dựng W11) | T-308 | Đóng |
+| BUG-002 | Minor | Web | UI-MOCKUP web-06 | Mockup bảng Sản phẩm ở 1024px: giá "5.000 đ", tên SP, nhãn tồn "4 · Sắp hết" xuống 2-3 dòng, bảng chật | web-dev (khi dựng W08) | T-306 | Đóng |
+| BUG-003 | Major | API | TC-UC24-5 | Admin chọn cửa hàng đã ngưng hoạt động vẫn ghi được (POST /api/staff trả 201), BR-44/UC24-5 yêu cầu chỉ xem | backend-dev | FIX-001 | Đóng |
+| BUG-004 | Major | Web, API | TC-UC06-4 / chú ý PASSWORD_CHANGE_REQUIRED | Admin/SuperAdmin nhiều cửa hàng có mustChangePassword: `select-store` bị 403 PASSWORD_CHANGE_REQUIRED, web kẹt ở màn Chọn cửa hàng, không tới được /doi-mat-khau | web-dev (PM chọn sửa guard web, API giữ nguyên theo 04) | FIX-002 | Đóng |
+| BUG-005 | Minor | API | TC-UC02-2b | Đăng nhập tên không tồn tại phản hồi ~3 ms, tên có thật sai mật khẩu ~56 ms: lộ tên tồn tại qua thời gian | backend-dev | FIX-003 | Đóng |
+| BUG-006 | Minor | App | TC-UC24-2 | Đổi cửa hàng từ Tài khoản: "Vào cửa hàng" gọi select-store 200 nhưng màn Chọn cửa hàng không đóng, phải bấm Back mới về Tài khoản (không về Bán hàng) | mobile-dev | FIX-004 | Đóng |
+| BUG-007 | Minor | App | TC-UC03-1 | Đăng xuất thủ công vẫn hiện "Phiên đã hết hạn, vui lòng đăng nhập lại." và phát sinh GET /api/me 401 sau logout | mobile-dev | FIX-005 | Đóng |
+| BUG-008 | Minor | Web | TC-UC25-6b (UI W18) | Nút Khóa/Hạ quyền của SuperAdmin cuối không bị vô hiệu (API chặn đúng 409) | web-dev | FIX-006 | Đóng |
+| BUG-009 | Major | App | T-312 (mất kết nối API) | Màn Sản phẩm: tìm kiếm khi API tắt quay spinner vô hạn (hơn 2 phút, vượt timeout 10/20 s), không báo lỗi/Thử lại; tra mã ở màn quét thì báo đúng "Không kết nối được máy chủ" | mobile-dev | FIX-007 | Đóng |
+| BUG-010 | Minor | Web | TC-UC10-5 | Thêm sản phẩm giá bán < giá nhập: web lưu ngay rồi mới hiện cảnh báo, không có bước xác nhận (hủy thì không lưu) như test case | web-dev | FIX-008 | Đóng |
+| BUG-011 | Minor | App | T-312 (A04/A07) | Thẻ kết quả quét (bottom sheet) không đóng bằng nút Back (Back thoát luôn app) và còn nguyên khi đổi tab; lỗi "mã vạch trùng" ở form sản phẩm không xóa sau khi sửa ô barcode | mobile-dev | FIX-009 | Đóng |
+| BUG-012 | Minor | Web | T-408 / W07 | W07 lệch canvas: tiêu đề thiếu ngày và tên cửa hàng, thẻ thiếu biểu tượng, thiếu link "Xem hóa đơn"/"Xem sản phẩm" trong thẻ, thiếu ghi chú "Chỉ tính hóa đơn Hoàn tất", lối tắt là nút (canvas: thẻ), header không có tên/vai trò | web-dev | FIX-011 | Đóng |
+| BUG-013 | Minor | Web | T-407 / W14, W15 | W14/W15 lệch canvas: không có "Xóa lọc", thanh tóm tắt chỉ có tổng (thiếu số HĐ hoàn tất, đã hủy), mã HĐ không là link, W15 thiếu "Ghi chú", tiêu đề hộp hủy không có mã HĐ, "Khách đưa/Tiền thừa" căn phải lệch khỏi nhãn | web-dev (số đếm tóm tắt cần API: backend-dev) | FIX-010, FIX-012 | Đóng |
+| BUG-014 | Minor | Web, API | TC-UC22-3 / W15b | Hóa đơn đã hủy hiện "Người hủy: 1" (id) thay vì tên; API trả `cancelledBy` là id, 04 không nêu tên | backend-dev (API `cancelledByName`), web-dev (hiện tên) | FIX-010, FIX-012 | Đóng |
+| BUG-015 | Minor | App | TC-UC17-7 | Hộp "Giá đã thay đổi" chỉ có "Xác nhận giá mới", không có nút từ chối; bấm Back đóng hộp nhưng giỏ vẫn đổi sang giá mới (test case: từ chối thì không lưu) | mobile-dev | FIX-014 | Đóng |
+| BUG-016 | Minor | App | TC-UC17-10 / A10 | Màn "Thanh toán thành công" bị lệch trái (nội dung không căn giữa màn hình), xem ảnh | mobile-dev | FIX-014 | Đóng |
+| BUG-017 | Major | App | TC-UC16-4 / A08 | Giỏ hàng: bấm nhanh liên tiếp nút + rồi nút - ở dòng SL 1 đã gặp màn đỏ lỗi assertion `_dependents.isEmpty` (debug), phải mở lại app; không tái hiện ổn định (2 lần thử chậm hơn không lỗi) | mobile-dev | FIX-013 | Đóng |
+| BUG-018 | Minor | App | TC-UC16-4a, 4c | A08 không có ô nhập số lượng (chỉ +/-), không thực hiện được "sửa SL thành 5/10000/rỗng" theo test case; cần PM/BA chốt sửa test case hay bổ sung ô nhập | mobile-dev (PM chốt: bổ sung ô nhập theo UC-16 bước 4 và 03 A08, giữ test case) | FIX-013 | Đóng |
+| BUG-019 | Minor | Web | T-410 / FIX-011 (W07, mọi trang) | Header shell: khối tên + vai trò người dùng ("Super Admin / Siêu quản trị") xếp chồng lên avatar và tràn lên mép trên (bị cắt) ở 1024 và 1366 px | web-dev | FIX-017 | Đóng |
+| BUG-020 | Major | Web | TC-UC14-6, TC-UC20-2 (W08) – luồng ưu tiên | Ô tìm/quét W08 không nhận nội dung tem: nhập `TH01:SP000001` + Enter ra "Không có kết quả"; `TH02:SP000001` cũng không báo "Tem này thuộc cửa hàng khác"; web chỉ gọi `/api/products?search=`, không gọi `/lookup` (BR-04) | web-dev | FIX-017 | Đóng |
+| BUG-021 | Major | App | TC-UC19-2 (A12 sau lưu) – luồng ưu tiên | Ở màn "Đã lưu", bấm "Quét tiếp" rồi về màn quét: "Nhập mã" và "Chọn ảnh" không còn hiện thẻ kết quả (không thẻ, không lỗi) cho đến khi tắt mở lại app; chuyển tab không khắc phục. Bấm "Xong" thì bình thường | mobile-dev | FIX-018 | Đóng |
+| BUG-022 | Minor | App | A04/A07 ở 360 dp – luồng ưu tiên | 360x640 dp: nút "Nhập mã"/"Chọn ảnh" đè lên chữ hướng dẫn và viền khung quét; thẻ A07 phải cuộn mới thấy "Thêm vào giỏ". 360x760 dp: chữ hướng dẫn đè viền khung. RenderFlex tràn 104 px dev báo không tái hiện (logcat không có overflow) | mobile-dev (PM: gộp vào vẽ lại A04 360 dp) | T-416 (test ở T-438) | Đóng |
+| BUG-023 | Minor | App | TC-UC17-7 (xác nhận giá mới) | Bấm "Xác nhận giá mới" khi tiền khách đưa (45.000) < tổng mới (48.000): app vẫn gửi và hiện lỗi chung "Một hoặc nhiều trường không hợp lệ." thay vì chặn/nêu "Chưa đủ tiền" | mobile-dev | FIX-018 | Đóng |
+| BUG-024 | Minor | App | A12 / A05 – luồng ưu tiên | (a) Form A12: sau khi bấm Lưu khi thiếu trường, các lỗi "Vui lòng ..." không tự mất khi đã nhập đúng (chỉ mất sau Lưu lại); lần bấm Lưu đầu tiên bằng ref không hiện lỗi. (b) A05: tìm không có kết quả hiện "Chưa có sản phẩm nào" thay vì "Không tìm thấy"; gõ `TH01:SP000001` không ra. (c) "Nhập mã" với `nv2` mã lạ chỉ báo lỗi dòng, không có nút "Tạo sản phẩm mới" (chỉ có khi quét ảnh) | mobile-dev | FIX-018 | Đóng |
+| BUG-025 | Minor | App | TC-UC20-2 (A04 Nhập mã) 360x640 – luồng ưu tiên | Bottom sheet "Tìm sản phẩm" (Nhập mã) khi bàn phím mở ở 360x640 dp: hiện dải vàng đen "BOTTOM OVERFLOWED BY 19 PIXELS" (RenderFlex tràn) | mobile-dev | FIX-020 (test ở T-442) | Đóng |
+| BUG-026 | Major | Web | TC-W09 (UC10-15, máy quét USB) – luồng ưu tiên | W09 Thêm sản phẩm: form đã hợp lệ, gõ/quét mã vào ô Mã vạch rồi Enter (máy quét USB gửi Enter) thì cả form bị submit (POST /api/products 201, tạo SP và chuyển trang) thay vì chỉ giữ mã trong ô; kỳ vọng Enter ở ô barcode không submit | web-dev | FIX-019 (test ở T-442) | Đóng |
+| BUG-027 | Major | App | TC-UC15-3b / TC-UC19-4 (nv1 cờ tắt) – luồng ưu tiên | Đăng xuất `nv2` rồi đăng nhập `nv1` (cờ tắt) không tắt app: quét/nhập mã lạ vẫn hiện "Tạo sản phẩm mới" và "Gắn vào sản phẩm có sẵn". Tắt hẳn app mở lại thì đúng ("Báo chủ cửa hàng để thêm sản phẩm này", không nút). Quyền cũ của phiên trước bị giữ lại (API vẫn chặn 403) | mobile-dev | FIX-020 (test ở T-442) | Đóng |
+| BUG-028 | Minor | App | TC-UC19-10 / UC10-15 (cảnh báo trùng tên) | Hộp cảnh báo trùng tên ở A12 chỉ ghi "Đã có sản phẩm <tên> (<code>)", thiếu giá và có/không barcode như BR-08 yêu cầu | mobile-dev | FIX-020 (test ở T-442) | Đóng |
+| BUG-029 | Minor | Web | T-439 / W08 ở 1024 px (UC31-1, UC29) | W08 Sản phẩm ở 1024 px: bảng cuộn ngang trong thẻ (scrollWidth 963 > 887), cột Hành động chỉ thấy nút Sửa, không thấy "In tem"/"Xóa" nếu chưa cuộn ngang; ở 1280 px đủ chỗ | web-dev | FIX-021 (test ở T-443) | Đóng |
+| BUG-030 | Minor | Web | T-439 / TC-UC32-4, UC32-6 (W08 dán tem sai) | Dán tem cân sai chữ số kiểm/giá 0 vào ô tìm W08: báo "Mã cân không hợp lệ"/"Tem cân có giá 0" kèm nút "Thử lại" (dành cho lỗi mạng) dù là lỗi nghiệp vụ 422, thử lại không có ý nghĩa | web-dev | FIX-021 (test ở T-443) | Đóng |
+| BUG-031 | Minor | Web | T-443 / W08 ở 1280 px | W08 Sản phẩm ở 1280 px: bảng cuộn ngang trong thẻ (975 < 1007), nút Xóa bị cắt ~20px ở cột Hành động (1366 và 1024 đều đủ chỗ). Có thể đã tồn tại từ trước, T-439 ghi 1280 đủ chỗ | web-dev | chưa giao | Đóng |
+| BUG-032 | Minor | App | T-440 / TC-UC29-11 (BR-63) | Thanh toán có món bị Rejected: sau "Bỏ khỏi giỏ" giỏ trống nhưng vẫn ở màn Thanh toán (0 đ, "Tiền thừa: 8.000 đ", Hoàn tất vô hiệu), phải bấm Back thủ công; nên quay về giỏ/Quét | mobile-dev | chưa giao | Đóng |
+| BUG-033 | Minor | App | T-440 / TC-UC31-3 (A08) | Tạo SP có ảnh rồi bấm "Thêm vào giỏ ngay": dòng giỏ hiện hình mẫu thay vì ảnh vừa tải (thêm từ A07 thì có ảnh) | mobile-dev | chưa giao | Đóng |
+| BUG-034 | Minor | App | T-440 / TC-UC30-5 | Offline, màn Giỏ hàng (A08): nút "Thanh toán" vẫn bấm được, chỉ báo "Không kết nối được máy chủ" ở bước Hoàn tất (thanh giỏ ở A04 đã "Cần kết nối mạng"); spec: vô hiệu hoặc "Cần kết nối mạng" | mobile-dev | chưa giao | Đóng |
 
 ## Chi tiết
 <!-- Mẫu:
@@ -13,3 +47,142 @@ Mức độ: `Blocker` · `Major` · `Minor` — Trạng thái: `Mới` · `Đã
 - Thực tế: …
 - Bằng chứng: docs/test-evidence/BUG-001.png
 -->
+
+### BUG-001 – Mockup web-15 tràn ngang ở 1024px
+- Bước tái hiện: mở docs/mockups/web-15-in-tem.html ở viewport 1024x768.
+- Mong đợi: không có thanh cuộn ngang; cột Xem trước co lại hoặc xếp xuống dưới.
+- Thực tế: scrollWidth 1100, 7 phần tử vượt mép phải; chú thích trong khung Xem trước bị cắt.
+- Bằng chứng: docs/test-evidence/BUG-001-web15-1024.png
+- Agent nghi ngờ: designer (web-dev lưu ý khi dựng W11).
+- PM (2026-11-23): Đóng. File mockup đã bỏ, thay bằng artboard https://claude.ai/artifact/4QmtCjJZfqxK69F9y9R5Cm#artboard-W11-in-tem (bố cục fluid). Yêu cầu responsive 1024 px và lệnh kiểm `scrollWidth <= 1024` chuyển vào T-308; nếu tái hiện trên màn thật thì tester ghi bug mới cho web-dev.
+
+### BUG-002 – Mockup web-06 bảng chật ở 1024px
+- Bước tái hiện: mở docs/mockups/web-06-san-pham.html ở 1024x768.
+- Mong đợi: giá và nhãn tồn không xuống dòng.
+- Thực tế: giá "5.000 đ", "4 · Sắp hết", tên sản phẩm ngắt 2-3 dòng; sidebar 240px chiếm nhiều chỗ.
+- Bằng chứng: không lưu ảnh; tái hiện được.
+- Agent nghi ngờ: designer.
+- PM (2026-11-23): Đóng. File mockup đã bỏ, thay bằng artboard https://claude.ai/artifact/4QmtCjJZfqxK69F9y9R5Cm#artboard-W08-san-pham (bố cục fluid). Yêu cầu giá/nhãn tồn không xuống dòng ở 1024 px chuyển vào T-306; nếu tái hiện trên màn thật thì tester ghi bug mới cho web-dev.
+
+### BUG-003 – Admin ghi được vào cửa hàng ngưng hoạt động
+- Bước tái hiện: 1. root `POST /api/admin/stores/2/deactivate`. 2. `admin` chọn cửa hàng 2 (select-store 200). 3. `POST /api/staff` tạo `nvz`.
+- Mong đợi: chỉ xem; thao tác ghi bị chặn (UC24-5, BR-44).
+- Thực tế: 201, nhân viên được tạo trong cửa hàng ngưng (đã dọn khỏi DB).
+- Bằng chứng: lệnh curl trong phiên T-217, không có ảnh.
+- Agent nghi ngờ: backend-dev (chặn ghi theo trạng thái cửa hàng với Admin).
+
+### BUG-004 – Admin nhiều cửa hàng bắt đổi mật khẩu bị kẹt ở màn chọn cửa hàng
+- Bước tái hiện: 1. root tạo Admin mới (mustChangePassword=true) gán 2 cửa hàng. 2. Đăng nhập web bằng tài khoản đó, chọn cửa hàng, bấm "Vào cửa hàng". 3. Mở /doi-mat-khau.
+- Mong đợi: đưa tới màn đổi mật khẩu.
+- Thực tế: select-store 403 PASSWORD_CHANGE_REQUIRED (04 mục 4 không cho select-store khi cờ bật), web chỉ báo lỗi và ở lại /chon-cua-hang; /doi-mat-khau cũng bị đẩy về /chon-cua-hang. Không đổi được mật khẩu bằng UI (admin 1 cửa hàng thì đúng).
+- Bằng chứng: docs/test-evidence/BUG-web-must-change-stuck.png
+- Agent nghi ngờ: backend-dev (cho phép select-store hoặc đổi mật khẩu khi chưa chọn cửa hàng) và web-dev (guard).
+- PM (2026-11-24): Major, giao web-dev ở FIX-002. Hướng chọn: web đưa về đổi mật khẩu trước khi chọn cửa hàng (giống app A01 → A03 → A02). API giữ nguyên vì 04 đã cho đổi mật khẩu khi chưa có `store_id`; nếu API từ chối thì báo pm để giao backend-dev.
+
+### BUG-005 – Thời gian phản hồi đăng nhập lộ tên tồn tại
+- Bước tái hiện: POST /api/auth/login 4 lần xen kẽ `nv1`/`khongco` với mật khẩu sai.
+- Mong đợi: thời gian tương đương.
+- Thực tế: nv1 ~0,056 s, khongco ~0,003 s (ổn định).
+- Agent nghi ngờ: backend-dev (băm giả khi không có user).
+
+### BUG-006 – App: màn Chọn cửa hàng không đóng sau khi đổi cửa hàng
+- Bước tái hiện: đăng nhập `admin` trên app > Tài khoản > Đổi cửa hàng > chọn B > Vào cửa hàng.
+- Mong đợi: quay lại màn chính, tiêu đề cửa hàng B.
+- Thực tế: ở lại màn Chọn cửa hàng (audit có auth.select_store 200); Back thì về Tài khoản với cửa hàng B. Không tự về Bán hàng như quan sát ban đầu của PM; đề nghị mobile-dev chốt hành vi mong muốn (về Bán hàng là hợp 01 UC-02/24).
+- PM (2026-11-24): chốt về tab Bán hàng với cửa hàng mới (FIX-004).
+- Agent nghi ngờ: mobile-dev (`store_select_screen.dart` `_enter`, canPop/pop).
+
+### BUG-007 – App: đăng xuất thủ công báo phiên hết hạn
+- Bước tái hiện: Tài khoản > Đăng xuất.
+- Mong đợi: màn đăng nhập, không có thông báo lỗi.
+- Thực tế: hiện "Phiên đã hết hạn, vui lòng đăng nhập lại."; audit có auth.logout 204 rồi security.unauthenticated 401 /api/me.
+- Agent nghi ngờ: mobile-dev.
+
+### BUG-008 – Web W18: nút Khóa/Hạ quyền của SuperAdmin cuối không bị vô hiệu
+- Bước tái hiện: root mở /cua-hang/1/quan-tri-vien, dòng `root` (SuperAdmin hoạt động duy nhất).
+- Mong đợi (T-220): nút Khóa/Hạ xuống Admin vô hiệu kèm lý do.
+- Thực tế: nút bật; bấm Khóa mới nhận toast "Hệ thống phải còn ít nhất một SuperAdmin hoạt động." (API 409 đúng, dữ liệu không đổi). Admin cuối của cửa hàng thì đã vô hiệu đúng.
+- Agent nghi ngờ: web-dev.
+- PM (2026-11-24): FIX-006 đã Xong (W18 dùng `activeSuperAdminCount`), chuyển `Đã sửa`. Không sửa thêm, chỉ retest ở T-315; còn tái hiện thì chuyển `Mở lại`.
+
+Retest T-221 (2026-11-24): BUG-003..007 Đóng (API 403 STORE_INACTIVE khi ghi; Admin nhiều cửa hàng mustChange đổi được mật khẩu rồi mới chọn cửa hàng; thời gian đăng nhập tên lạ ~ tên thật; app đổi cửa hàng về Bán hàng; đăng xuất không báo hết hạn, không gọi /api/me).
+
+### BUG-009 – App: danh sách Sản phẩm quay spinner vô hạn khi mất kết nối API
+- Bước tái hiện: đăng nhập `nv2` trên app, tab Sản phẩm; tắt API :5080; gõ "mi" vào ô tìm.
+- Mong đợi: báo "Không kết nối được máy chủ" kèm "Thử lại" trong ~10-20 s (như màn quét).
+- Thực tế: spinner quay hơn 2 phút, không thông báo; có lại danh sách chỉ sau khi API chạy lại và gõ lại. Tra mã SP000002 ở tab Bán hàng thì báo đúng "Không kết nối được máy chủ" + Thử lại.
+- Bằng chứng: quan sát trên emulator (ảnh chụp tạm, không lưu).
+- Agent nghi ngờ: mobile-dev (`products_screen.dart`, xử lý lỗi/timeout).
+
+### BUG-010 – Web: không có bước xác nhận khi giá bán < giá nhập
+- Bước tái hiện: Thêm sản phẩm, giá bán 12.000, giá nhập 15.000, Lưu.
+- Mong đợi (TC-UC10-5): hộp xác nhận; Hủy thì không lưu.
+- Thực tế: tạo luôn SP000029, chuyển sang trang sửa và hiện cảnh báo "Giá bán thấp hơn giá nhập." (API chỉ trả warnings, không chặn).
+- Agent nghi ngờ: web-dev (cần xác nhận trước khi gửi; có thể báo PM nếu muốn đổi test case).
+- PM (2026-11-24): giữ test case, theo Q-05 (hỏi xác nhận trước khi lưu). Giao web-dev ở FIX-008.
+
+### BUG-011 – App: thẻ kết quả quét khó đóng; lỗi barcode trùng còn sau khi sửa
+- Bước tái hiện: Bán hàng > Nhập mã > tra thành công, bấm Back; hoặc đổi sang tab khác.
+- Thực tế: Back thoát app; thẻ vẫn còn khi quay lại tab. Form thêm sản phẩm: lỗi "Mã vạch đã được dùng..." vẫn hiện sau khi đã đổi barcode (biến mất khi Lưu thành công).
+- Agent nghi ngờ: mobile-dev.
+
+Retest T-315 (2026-11-24): BUG-008 Đóng (nút Khóa/Hạ quyền của SuperAdmin cuối vô hiệu); BUG-009 Đóng (danh sách Sản phẩm báo "Không kết nối được máy chủ" + "Thử lại" sau ~30 s khi API tắt, Thử lại hoạt động); BUG-010 Đóng (hộp "Giá bán thấp hơn giá nhập. Vẫn lưu?", Hủy không tạo, Vẫn lưu tạo đúng 1); BUG-011 Đóng (đổi tab đóng thẻ; lỗi barcode trùng biến mất khi sửa ô; Back đóng thẻ ở 2/3 lần thử, 1 lần đầu Back thoát app nhưng không tái hiện lại, nếu thấy lại thì mở lại bug).
+
+## T-409 (2026-11-25)
+### BUG-012..BUG-016, BUG-018 – chi tiết
+- BUG-012: so artboard W07 với http://localhost:4200/ ở 1366 px (docs/test-evidence/T409-W07-1366.png).
+- BUG-013: W14 docs/test-evidence/T409-W14-1366.png, W15 T409-W15-1366.png, hộp hủy T409-W15-huy-trong-1366.png, 768 px T409-W15-768.png.
+- BUG-014: hủy một hóa đơn trên web rồi xem; ảnh T409-W15b-da-huy-1366.png. Mong đợi tên người hủy; thực tế "Người hủy: 1".
+- BUG-015: giỏ có SP000003, Admin đổi giá 12.000 -> 13.000, app Hoàn tất: hộp chỉ có "Xác nhận giá mới"; Back đóng hộp, tổng đổi 29.000 -> 31.000 trong giỏ.
+- BUG-016: ảnh docs/test-evidence/T409-A10-lech-trai.png.
+- BUG-018: các yêu cầu BR-36 (1..9999) chỉ kiểm được ở API (422 `items[0].quantity` với 10000 và 0).
+### BUG-017 – App: màn đỏ khi thao tác giỏ nhanh
+- Bước tái hiện: `nv1`, giỏ 2 dòng (SL 2 và 1), mở giỏ, chạm ô số lượng, bấm + ba lần liên tiếp rồi - ở dòng SL 1 (hộp "Xóa món khỏi giỏ?").
+- Thực tế: toàn màn đỏ "Failed assertion ... '_dependents.isEmpty': is not true". Mở lại app thì giỏ còn nguyên (lưu cục bộ đúng). Thử lại chậm hoặc bằng adb không tái hiện.
+- Agent nghi ngờ: mobile-dev (hộp thoại xóa dòng và xây lại danh sách giỏ).
+
+## T-410 (2026-11-25)
+- Đóng BUG-012..018. BUG-012 (docs/test-evidence/FIX011-W07-1024.png, -1366.png), BUG-013/014 (FIX012-W14/W15/W15b/W15-huy -1024/-1366: Xóa lọc, 46 hoàn tất / 4 hủy khớp DB, mã HĐ là link, Ghi chú, hộp hủy có mã HĐ, W15b "Người hủy: Super Admin"), BUG-015 (FIX014-A09-gia-thay-doi.png: Không đồng ý/Back giữ A09, giá cũ, không tạo HĐ; Xác nhận giá mới tạo HĐ 48.000), BUG-016 (FIX014-A10-can-giua.png), BUG-017 (hơn 90 lượt chạm +/- bằng adb, không màn đỏ, 1 hộp hỏi xóa), BUG-018 (ô số: 5 -> 60.000, 10000 -> "Số lượng tối đa 9999", 0/rỗng -> hộp hỏi xóa, Hủy về SL cũ).
+- BUG-019: ảnh FIX011-W07-1366.png (góc phải trên).
+- BUG-020: ảnh T410-W08-quet-nhan-tem.png; API GET /api/products/lookup?q=TH01:SP000001 trả đúng 200.
+- BUG-021: các bước: nv2, Chọn ảnh quét QR chứa 8934588012037 -> Tạo sản phẩm mới -> điền, Lưu -> Quét tiếp -> Nhập mã SP000001: không thẻ. Ảnh T410-A04-sau-quet-tiep-khong-hien-the.png.
+- BUG-022: ảnh T410-A04-360dp.png, T410-A04-360x640dp.png, T410-A07-360x640dp-cuon.png.
+
+## T-441 (2026-11-25)
+- Đóng BUG-019, 020 (FIX-017, web): FIX017-W08-tem.png (`TH01:SP000001` + Enter gọi `/lookup` trước, bảng chỉ SP000001; `TH02:SP000001` hiện "Tem này thuộc cửa hàng khác (TH02)"; paste `8934563138164` gọi `/lookup`); FIX017-header-1366.png, FIX017-header-1024.png (tên + vai trò không đè avatar, kể cả tên "Quản trị viên cửa hàng A").
+- Đóng BUG-021, 023, 024 (FIX-018, app `nv2`): FIX018-A04-quet-tiep-hien-the.png (Nhập mã mã lạ -> Tạo SP mới -> Lưu -> Quét tiếp -> Nhập mã SP000001 hiện thẻ A07), FIX018-A12-loi-tu-mat.png, FIX018-A05-khong-tim-thay.png, FIX018-A05-lookup-tem.png, FIX018-A09-chua-du-tien.png (409 giá 35.000 -> 40.000, khách đưa 35.000: không gửi, "Chưa đủ tiền", Hoàn tất vô hiệu).
+- Chưa kiểm: biến thể BUG-021 qua "Chọn ảnh" (không có ảnh QR trên emulator; cùng cơ chế mở thẻ A07 với Nhập mã).
+
+## T-438 (2026-11-25, luồng ưu tiên)
+- BUG-022 Đóng: A04 360x640 và 360x760 không chồng chữ, không viền đè, A07 thấy "Thêm vào giỏ" không cuộn (T438-A04-360x640.png, T438-A04-360x760.png, T438-A07-360x640.png).
+- BUG-025: T438-A04-nhap-ma-overflow-19px.png. BUG-026: T438-W09-enter-submit.png (SP000027 đã xóa mềm). BUG-027: T438-nv1-khong-nut-tao.png chụp sau khi tắt mở lại app là đúng; bản lỗi thấy ở bước trước (không chụp). BUG-028: T438-A12-canh-bao-trung-ten.png.
+
+## T-442 (2026-11-25, vòng sửa 3)
+- BUG-026 Đóng: W09 nhập form hợp lệ, gõ mã vào ô Mã vạch + Enter: không POST, đếm products trước/sau = 30/30, mã giữ trong ô; Lưu có ảnh vẫn tạo SP (POST 201, PUT image 200).
+- BUG-027 Đóng: đăng xuất nv2 (thấy "Tạo sản phẩm mới", "Gắn vào") rồi đăng nhập nv1 không tắt app: mã lạ chỉ hiện "Báo chủ cửa hàng để thêm sản phẩm này" (T442-nv1-sau-doi-nguoi-khong-nut-tao.png).
+- BUG-028 Đóng: hộp trùng tên (cùng tên + cùng đơn vị) ghi "Giá 4.500 đ · mã vạch ..." và "Giá 5.000 đ · chưa có mã vạch" kèm nút "Gắn mã này vào sản phẩm đó" (T442-A12-trung-ten-co-barcode.png, T442-A12-trung-ten-chua-barcode.png).
+- BUG-025 Đóng: A04 Nhập mã 360x640 dp, bàn phím mở: không dải overflow, logcat 0 dòng "overflowed" (T442-A04-nhap-ma-360x640-ban-phim.png). Lưu ý nhỏ: nút "Tìm" bị bàn phím che một phần nhưng sheet vẫn cuộn được.
+- Ảnh SP: W09 tải PNG (không có JPEG ~1 MB) lưu OK, W08 hiện thumbnail 200 px, A07 hiện ảnh SP000030. Chưa kiểm A12 Chọn ảnh, JPEG ~1 MB.
+- Môi trường: build APK từ src/mobile lỗi (permission_handler_android 14.1.x gradle kts; lock tự nâng 14.1.1) và có lúc lỗi result_sheet switch LookupKind.scaleError (T-433 dở). Test dùng bản sao ở scratchpad với override permission_handler_android 13.0.1.
+
+## T-439 (2026-11-25, web + API GĐ4b)
+- BUG-029: docs/test-evidence/T439-W07-1024.png (cột Hành động bị cắt), so với T439-W07-pending-anh-1280.png.
+- BUG-030: docs/test-evidence/T439-W08-dan-tem-1024.png (tem hợp lệ đúng); tem sai lấy bằng dán 2000123450009 / 2000123000008.
+- Ảnh W22/W23: T439-W22-1280.png, T439-W22-1024.png, T439-W23-1280.png, T439-W23-1024.png; W15 nhãn Hàng cân: T439-W15-hang-can-1366.png.
+
+## T-443 (2026-11-25, test lại FIX-021)
+- BUG-029, 030 Đóng: docs/test-evidence/FIX021-W08-1024.png, FIX021-W07-1024.png, FIX021-W07-home-1024.png, FIX021-W08-tem-sai-chu-so-kiem.png, FIX021-W08-tem-gia-0.png, FIX021-W08-mat-mang-co-thu-lai.png.
+- BUG-031: docs/test-evidence/FIX021-W08-1280.png (Xóa bị cắt ở mép phải).
+
+## T-440 (2026-11-25, app GĐ4b)
+- BUG-031 Đóng: W08 ở 1280/1366/1024 px: scrollWidth = clientWidth (trang, không khung nào cuộn ngang), nút Xóa lộ đủ trong bảng; ảnh docs/test-evidence/BUG031-W08-1280.png.
+- BUG-032: nv2 thêm "T440 banh quy duyet" vào giỏ, admin từ chối (API), Thanh toán -> hộp "Có món không còn bán" -> Bỏ khỏi giỏ -> vẫn ở màn 0 đ.
+- BUG-033: tạo SP000046 có ảnh -> "Thêm vào giỏ ngay" -> giỏ hiện hình mẫu.
+- BUG-034: nv2 thêm SP000001, bật máy bay, mở giỏ, Thanh toán -> Đủ tiền -> Hoàn tất -> "Không kết nối được máy chủ".
+- Ghi chú: không đổi được giờ máy (emulator không root) nên A04d/A04e kiểm bằng sửa `syncedAt` trong files/catalog.json (run-as), đã khôi phục bằng đồng bộ lại. Chưa chạy: tắt mạng giữa lúc đồng bộ (UC30-9), HEIC.
+
+## Retest BUG-032/033/034 (2026-11-25, app emulator Pixel_7, nv2)
+- BUG-032 Đóng: giỏ chỉ có SP bị từ chối -> Thanh toán -> "Bỏ khỏi giỏ" -> quay về màn Bán hàng, thông báo "Giỏ hàng đã trống, quét món khác để bán".
+- BUG-033 Đóng: quick-create SP có ảnh (API trả ảnh 200) -> "Thêm vào giỏ ngay" -> giỏ hiện ảnh thật. Lưu ý: lần thử đầu ảnh chưa được đính (SP không có ảnh), không phải lỗi app.
+- BUG-034 Đóng: bật máy bay, mở giỏ -> nút "Cần kết nối mạng" vô hiệu. Đã tắt máy bay.
+- Dọn: xóa mềm SP test (id 50-53). Quan sát nhỏ (không lập bug): type_keys đôi khi mất/nhân ký tự đầu ở ô nhập, nhiều khả năng do công cụ MCP.

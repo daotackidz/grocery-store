@@ -1,0 +1,64 @@
+<div class="page">
+  <a routerLink="/hoa-don" class="back"><i class="pi pi-arrow-left" aria-hidden="true"></i> Quay lại danh sách</a>
+
+  @if (loadError()) {
+    <p-message severity="error">{{ loadError() }} <a href="javascript:void(0)" (click)="load()">Thử lại</a></p-message>
+  }
+
+  @if (inv(); as i) {
+    <div class="page-head">
+      <h1>{{ i.invoiceNo }} <p-tag [severity]="i.status === 'Cancelled' ? 'danger' : 'success'" [value]="statusLabel(i.status)" /></h1>
+      @if (canCancel()) {
+        <p-button label="Hủy hóa đơn" icon="pi pi-times-circle" severity="danger" [outlined]="true" (onClick)="openCancel()" />
+      }
+    </div>
+
+    @if (i.status === 'Cancelled') {
+      <div class="cancel-box" role="alert">
+        <strong>Hóa đơn {{ i.invoiceNo }} đã bị hủy</strong>
+        <div>Lý do: {{ i.cancelReason }}</div>
+        <div>Người hủy: {{ i.cancelledByName }} · {{ i.cancelledAt | vnTime }}</div>
+      </div>
+    }
+
+    <dl class="meta">
+      <div><dt>Người bán</dt><dd>{{ i.sellerName }}</dd></div>
+      <div><dt>Thời gian</dt><dd>{{ i.createdAt | vnTime }}</dd></div>
+      <div><dt>Phương thức</dt><dd>{{ paymentLabel(i.paymentMethod) }}</dd></div>
+      @if (i.paymentMethod === 'Cash') {
+        <div><dt>Khách đưa</dt><dd class="tnum">{{ i.cashReceived | vnd }}</dd></div>
+        <div><dt>Tiền thừa</dt><dd class="tnum">{{ i.changeAmount | vnd }}</dd></div>
+      }
+      <div><dt>Ghi chú</dt><dd>{{ i.note || '—' }}</dd></div>
+    </dl>
+
+    <div class="table-wrap">
+      <p-table [value]="i.items" [tableStyle]="{ 'min-width': '40rem' }">
+        <ng-template #header>
+          <tr><th>Sản phẩm</th><th>Đơn vị</th><th class="tnum">SL</th><th class="tnum">Đơn giá</th><th class="tnum">Thành tiền</th></tr>
+        </ng-template>
+        <ng-template #body let-l>
+          <tr>
+            <td>{{ l.productName }} <span class="code">{{ l.productCode }}</span>@if (l.isScaleItem) { <p-tag severity="info" value="Hàng cân" /> }</td>
+            <td>{{ l.unitName }}</td>
+            <td class="tnum">{{ l.quantity }}</td>
+            <td class="tnum nw">{{ l.unitPrice | vnd }}</td>
+            <td class="tnum nw">{{ l.lineTotal | vnd }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+    <div class="total">Tổng cộng: <strong class="tnum">{{ i.totalAmount | vnd }}</strong></div>
+  }
+
+  <p-dialog [header]="'Hủy hóa đơn ' + (inv()?.invoiceNo ?? '')" [visible]="dialog()" (visibleChange)="dialog.set($event)" [modal]="true" [style]="{ width: '28rem' }">
+    <p>Hủy hóa đơn sẽ hoàn lại tồn kho. Thao tác này không thể hoàn tác.</p>
+    <label for="cancel-reason">Lý do hủy</label>
+    <textarea pTextarea id="cancel-reason" rows="3" placeholder="VD: Khách trả hàng, nhập sai món" maxlength="300" class="reason" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+    @if (reasonError()) { <small class="err" role="alert">{{ reasonError() }}</small> }
+    <ng-template #footer>
+      <p-button label="Đóng" severity="secondary" [outlined]="true" (onClick)="dialog.set(false)" />
+      <p-button label="Hủy hóa đơn" severity="danger" [loading]="saving()" (onClick)="confirmCancel()" />
+    </ng-template>
+  </p-dialog>
+</div>

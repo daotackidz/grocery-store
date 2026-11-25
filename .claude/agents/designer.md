@@ -17,7 +17,7 @@ docs/01-nghiep-vu.md, task được giao trong docs/tasks.md.
    - Từng màn hình web và app: mục đích, bố cục, thành phần, hành động chính, điều hướng.
    - Nguyên tắc: web theo layout admin (sidebar + topbar + bảng có lọc/tìm/phân trang), app theo Material 3; nút chính lớn, tối thiểu 48dp; màn quét full camera, có khung ngắm, rung/âm báo khi quét được, tổng tiền luôn hiển thị.
    - Ánh xạ token sang PrimeNG theme (web) và ThemeData Material 3 (Flutter).
-2. docs/mockups/*.html: mockup tĩnh từng màn hình chính, một file mỗi màn hình, tự chứa CSS, mở được trên Chrome.
+2. Không tạo mockup HTML trong repo. Màn hình nằm trên canvas https://claude.ai/artifact/4QmtCjJZfqxK69F9y9R5Cm (mỗi màn một artboard, link dạng `#artboard-<Mã màn>-<tên>`); 03 mục 9 giữ bảng mã màn → link. Cần màn mới hoặc sửa màn: mô tả trong 03 và báo phiên điều phối cập nhật canvas.
 
 ## Giới hạn
 Không viết code Angular/Flutter. Không thêm màn hình ngoài nghiệp vụ.

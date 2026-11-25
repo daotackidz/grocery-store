@@ -1,0 +1,65 @@
+:host { display: block; }
+.shell { min-height: 100vh; display: flex; flex-direction: column; border-top: 3px solid var(--store-accent); }
+.topbar {
+  height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; flex: none;
+  background: var(--app-surface); border-bottom: 1px solid var(--app-border); position: relative; z-index: 20;
+}
+.logo { display: flex; align-items: center; gap: 8px; color: var(--app-text); font-family: var(--font-heading); font-size: 18px; width: 208px; text-decoration: none !important; }
+.logo i { color: var(--app-accent); font-size: 20px; }
+.spacer { flex: 1; }
+.icon-btn { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; color: var(--app-text-secondary); }
+.icon-btn:hover { background: var(--app-hover); }
+.avatar { background: var(--app-oat); color: var(--app-text); }
+.who { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; margin-right: 8px; font-size: 14px; }
+.who span { color: var(--app-text-secondary); font-size: 12px; }
+.user-anchor { display: flex; align-items: center; }
+.who { min-width: 0; max-width: 240px; }
+.who strong, .who span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar { flex: none; }
+.menu-btn { display: none; }
+.menu-anchor { position: relative; min-width: 0; }
+.chip {
+  display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; max-width: 100%;
+  border: 1px solid var(--app-border); border-radius: 999px; background: var(--app-bg); color: var(--app-text);
+  font: inherit; cursor: pointer;
+}
+.chip:disabled { cursor: default; opacity: 1; }
+.chip-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.chip-code { color: var(--app-text-secondary); }
+.badge-off { background: #f7e1dc; color: #b23a2b; border-radius: 6px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+.dropdown {
+  position: absolute; top: 44px; left: 0; min-width: 260px; background: var(--app-surface);
+  border: 1px solid var(--app-border); border-radius: 12px; box-shadow: 0 8px 24px rgba(31, 30, 29, 0.14); padding: 8px; z-index: 30;
+}
+.dropdown.right { left: auto; right: 0; }
+.dd-head { display: flex; flex-direction: column; padding: 8px 12px; border-bottom: 1px solid var(--app-border); margin-bottom: 4px; }
+.dd-head span { color: var(--app-text-secondary); font-size: 12px; }
+.dd-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: 0; background: transparent; border-radius: 8px; font: inherit; cursor: pointer; text-align: left; }
+.dd-item:hover { background: var(--app-hover); }
+.dd-text { flex: 1; }
+.banner-warn { background: #f5ecd3; color: #8a6512; padding: 8px 24px; font-weight: 500; }
+.body { display: flex; flex: 1; min-width: 0; position: relative; }
+.sidebar { width: 240px; flex: none; background: var(--app-sidebar); border-right: 1px solid var(--app-border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+.nav-item { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border-radius: 8px; color: var(--app-text-secondary); font-weight: 500; text-decoration: none !important; }
+.nav-item:hover { background: var(--app-hover); }
+.nav-item.active { background: var(--app-oat); color: var(--app-primary); }
+.nav-item i { font-size: 16px; width: 20px; text-align: center; }
+main { flex: 1; min-width: 0; }
+.scrim { display: none; }
+
+@media (max-width: 1024px) {
+  .logo { width: 40px; } .logo span { display: none; }
+  .sidebar { width: 72px; padding: 16px 8px; }
+  .nav-item { justify-content: center; padding: 0; } .nav-item span { display: none; }
+  .chip-name { max-width: 140px; }
+}
+@media (max-width: 768px) {
+  .menu-btn { display: block; }
+  .chip-code { display: none; }
+  .who { display: none; }
+  .sidebar { display: none; position: fixed; top: 59px; bottom: 0; left: 0; width: 240px; z-index: 40; }
+  .sidebar.open { display: flex; }
+  .sidebar.open .nav-item { justify-content: flex-start; padding: 0 12px; }
+  .sidebar.open .nav-item span { display: inline; }
+  .scrim { display: block; position: fixed; inset: 59px 0 0 0; background: rgba(20, 20, 19, 0.3); z-index: 35; }
+}

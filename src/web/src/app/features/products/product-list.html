@@ -1,0 +1,95 @@
+<div class="page">
+  <div class="page-head">
+    <h1>Sản phẩm</h1>
+    <p-button label="Thêm sản phẩm" icon="pi pi-plus" routerLink="/san-pham/them" />
+  </div>
+
+  <div class="filters">
+    <span class="search">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input pInputText type="search" placeholder="Tìm theo tên, mã hoặc barcode" aria-label="Tìm sản phẩm"
+             [ngModel]="search()" (ngModelChange)="onSearchInput($event)" (keydown.enter)="onSearchEnter()" (paste)="onSearchPaste($event)" />
+    </span>
+    <p-select [options]="categories()" optionLabel="name" optionValue="id" [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event); refilter()"
+              placeholder="Danh mục" [showClear]="true" [filter]="true" filterPlaceholder="Tìm danh mục" emptyMessage="Chưa có danh mục" ariaLabel="Lọc theo danh mục" />
+    <p-select [options]="stockOptions" optionLabel="label" optionValue="value" [ngModel]="stock()" (ngModelChange)="stock.set($event); refilter()" ariaLabel="Lọc theo tồn" />
+    @if (showCost()) {
+      <p-select [options]="approvalOptions" optionLabel="label" optionValue="value" [ngModel]="approval()" (ngModelChange)="approval.set($event); refilter()" ariaLabel="Lọc theo trạng thái duyệt" />
+    }
+    @if (filterCount()) {
+      <p-button [label]="'Xóa lọc (' + filterCount() + ')'" icon="pi pi-filter-slash" severity="secondary" [text]="true" (onClick)="clearFilters()" />
+    }
+    @if (labelable().length) {
+      <p-button class="push" [label]="'In tem (' + labelable().length + ')'" icon="pi pi-print" (onClick)="printLabels(selectedIds())" />
+    }
+  </div>
+
+  @if (loadError()) {
+    <p-message severity="error">{{ loadError() }} @if (canRetry()) { <a href="javascript:void(0)" (click)="retry()">Thử lại</a> }</p-message>
+  }
+
+  @if (scaleAmount() !== null) {
+    <p-message severity="info">Thành tiền theo tem {{ scaleAmount() | vnd }}</p-message>
+  }
+
+  <div class="table-wrap">
+    <p-table [value]="items()" [lazy]="true" (onLazyLoad)="onLazy($event)" [loading]="loading()" dataKey="id"
+             [paginator]="true" [rows]="rows()" [first]="first()" [totalRecords]="total()" [rowsPerPageOptions]="[10, 20, 50]"
+             [customSort]="false" [rowSelectable]="isSelectable" [selection]="selected()" (selectionChange)="selected.set($event)" [tableStyle]="{ 'min-width': '40rem' }"
+             currentPageReportTemplate="{first}-{last} / {totalRecords}" [showCurrentPageReport]="true">
+      <ng-template #header>
+        <tr>
+          <th style="width: 3rem"><p-tableHeaderCheckbox ariaLabel="Chọn tất cả" /></th>
+          <th style="width: 4rem">Ảnh</th>
+          <th pSortableColumn="code">Mã <p-sortIcon field="code" /></th>
+          <th pSortableColumn="name">Tên <p-sortIcon field="name" /></th>
+          <th class="hide-md">Danh mục</th>
+          <th class="hide-md">Đơn vị</th>
+          <th pSortableColumn="salePrice" class="tnum">Giá bán <p-sortIcon field="salePrice" /></th>
+          @if (showCost()) { <th class="tnum">Giá nhập</th> }
+          <th pSortableColumn="stockQty">Tồn <p-sortIcon field="stockQty" /></th>
+          <th>Hành động</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-p>
+        <tr>
+          <td [attr.title]="p.approvalStatus === 'Pending' ? pendingHint : (p.barcode ? noLabelHint : null)"><p-tableCheckbox [value]="p" [disabled]="!!p.barcode || p.approvalStatus === 'Pending'" [ariaLabel]="'Chọn ' + p.name" /></td>
+          <td><app-product-image [url]="p.thumbUrl" [size]="40" [alt]="p.name" /></td>
+          <td>{{ p.code }}</td>
+          <td class="name-cell">
+            <span class="name" [title]="p.name">{{ p.name }}</span>
+            @if (p.approvalStatus === 'Pending') { <p-tag class="pending-tag" severity="warn" value="Chờ duyệt" /> }
+            @if (p.barcode) { <span class="barcode">{{ p.barcode }}</span> }
+          </td>
+          <td class="hide-md">{{ p.categoryName }}</td>
+          <td class="hide-md">{{ p.unitName }}</td>
+          <td class="tnum nw">{{ p.salePrice | vnd }}</td>
+          @if (showCost()) { <td class="tnum nw">{{ p.costPrice == null ? '' : (p.costPrice | vnd) }}</td> }
+          <td class="nw">
+            @let s = stockStatus(p);
+            @if (s.level === 'ok' || s.level === 'none') { <span class="tnum-l">{{ s.text }}</span> }
+            @else { <p-tag [severity]="s.level === 'out' ? 'danger' : 'warn'" [value]="s.text" /> }
+          </td>
+          <td class="nw">
+            <p-button icon="pi pi-pencil" [text]="true" severity="secondary" ariaLabel="Sửa" title="Sửa" [routerLink]="['/san-pham', p.id]" />
+            @if (!p.barcode && p.approvalStatus !== 'Pending') {
+              <p-button icon="pi pi-print" [text]="true" severity="secondary" ariaLabel="In tem" title="In tem" (onClick)="printLabels([p.id])" />
+            }
+            <p-button icon="pi pi-trash" [text]="true" severity="danger" ariaLabel="Xóa" title="Xóa" (onClick)="remove(p)" />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td [attr.colspan]="showCost() ? 10 : 9">
+          @if (filterCount()) {
+            <div class="empty"><i class="pi pi-inbox" aria-hidden="true"></i><span>Không có kết quả, thử bỏ bớt bộ lọc</span>
+              <p-button label="Xóa lọc" severity="secondary" [outlined]="true" (onClick)="clearFilters()" /></div>
+          } @else {
+            <div class="empty"><i class="pi pi-inbox" aria-hidden="true"></i><span>Chưa có sản phẩm nào</span>
+              <p-button label="Thêm sản phẩm" icon="pi pi-plus" routerLink="/san-pham/them" /></div>
+          }
+        </td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

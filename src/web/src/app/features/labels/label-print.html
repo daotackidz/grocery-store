@@ -1,0 +1,70 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <a routerLink="/san-pham"><i class="pi pi-arrow-left" aria-hidden="true"></i> Sản phẩm</a>
+      <h1>In tem QR</h1>
+    </div>
+    <div class="head-actions">
+      <p-button label="Tải PDF" icon="pi pi-download" severity="secondary" [outlined]="true" [loading]="busy() === 'pdf'"
+                [disabled]="!rows().length || invalid() || !!busy()" (onClick)="downloadPdf()" />
+      <p-button label="In" icon="pi pi-print" [loading]="busy() === 'print'" [disabled]="!rows().length || invalid() || !!busy()" (onClick)="print()" />
+    </div>
+  </div>
+
+  @if (blocked().length) {
+    <p-message severity="warn" [closable]="true" (onClose)="dismissBlocked()">
+      Sản phẩm đã có mã vạch, không cần in tem:
+      @for (b of blocked(); track b.id; let last = $last) { {{ b.name }} ({{ b.code }}){{ last ? '' : ',' }} }
+    </p-message>
+  }
+  @if (error()) { <p-message severity="error">{{ error() }}</p-message> }
+
+  <div class="layout">
+    <section class="card stack">
+      <div class="search">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input pInputText placeholder="Thêm sản phẩm theo tên, mã hoặc barcode" aria-label="Thêm sản phẩm" [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+        @if (results().length) {
+          <div class="results">
+            @for (p of results(); track p.id) {
+              <button type="button" (click)="add(p)"><span>{{ p.name }}</span><span class="muted">{{ p.code }}</span></button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (loading()) {
+        <span class="muted">Đang tải...</span>
+      } @else if (!rows().length) {
+        <div class="empty"><i class="pi pi-qrcode" aria-hidden="true"></i><span>Chưa chọn sản phẩm nào. Tìm và thêm sản phẩm để in tem.</span></div>
+      } @else {
+        <div class="rows">
+          @for (r of rows(); track r.product.id; let i = $index) {
+            <div class="row">
+              <div class="info">
+                <span class="pname">{{ r.product.name }}</span>
+                <span class="muted">{{ r.product.code }} · {{ r.product.salePrice | vnd }}</span>
+              </div>
+              <p-inputnumber [ngModel]="r.copies" (ngModelChange)="setCopies(i, $event)" [min]="1" [max]="maxCopies" [maxFractionDigits]="0"
+                             [showButtons]="true" buttonLayout="horizontal" inputStyleClass="copies" [ariaLabel]="'Số bản của ' + r.product.name" [invalid]="r.copies < 1 || r.copies > maxCopies" />
+              <p-button icon="pi pi-times" [text]="true" severity="secondary" ariaLabel="Bỏ khỏi danh sách" title="Bỏ khỏi danh sách" (onClick)="remove(i)" />
+            </div>
+          }
+        </div>
+        @if (invalid()) { <span class="err">Số bản mỗi sản phẩm phải từ 1 đến {{ maxCopies }}.</span> }
+        <span class="muted">Tổng cộng {{ total() }} tem.</span>
+      }
+    </section>
+
+    <section class="card stack preview">
+      <h2>Xem trước</h2>
+      <p-selectbutton [options]="formats" [ngModel]="format()" (ngModelChange)="setFormat($event)" optionLabel="label" optionValue="value" [allowEmpty]="false" />
+      @if (preview(); as src) {
+        <img class="tem" [src]="src" alt="Xem trước tem" />
+        <span class="cap">{{ sizeText() }}. Tem: QR, tên (tối đa 2 dòng), giá, mã sản phẩm.</span>
+      } @else {
+        <span class="muted">Chọn sản phẩm để xem trước.</span>
+      }
+    </section>
+  </div>
+</div>

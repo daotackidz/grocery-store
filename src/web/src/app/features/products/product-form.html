@@ -1,0 +1,133 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <a routerLink="/san-pham"><i class="pi pi-arrow-left" aria-hidden="true"></i> Sản phẩm</a>
+      <h1>{{ isEdit ? 'Sửa sản phẩm' : 'Thêm sản phẩm' }}</h1>
+    </div>
+  </div>
+
+  @if (loadError()) {
+    <p-message severity="error">{{ loadError() }}</p-message>
+  } @else {
+    @if (conflict()) {
+      <p-message severity="error">Dữ liệu đã thay đổi, tải lại. <a href="javascript:void(0)" (click)="reload()">Tải lại</a></p-message>
+    }
+    @if (formError()) { <p-message severity="error">{{ formError() }}</p-message> }
+    @if (isPending()) {
+      <p-message severity="warn" class="pending-banner">
+        <span>Sản phẩm do {{ product()?.createdByName || '—' }} tạo lúc {{ product()?.createdAt | vnTime }}, chờ duyệt</span>
+        @if (isAdmin()) {
+          <p-button label="Duyệt" size="small" [loading]="approving()" (onClick)="approve()" />
+          <p-button label="Từ chối" size="small" severity="danger" [outlined]="true" (onClick)="rejecting.set({ id: product()!.id, name: product()!.name })" />
+        }
+      </p-message>
+    }
+    @for (w of warnings(); track w.code) {
+      <p-message severity="warn">{{ w.message }}</p-message>
+    }
+
+    <form class="cols" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <section class="card stack">
+        <h2>Thông tin</h2>
+        @if (product(); as p) {
+          <app-field label="Mã sản phẩm" for="pcode"><input pInputText id="pcode" [value]="p.code" readonly /></app-field>
+        }
+        <app-field label="Tên sản phẩm *" for="pname" [error]="err('name')"><input pInputText id="pname" formControlName="name" maxlength="200" placeholder="VD: Mì Hảo Hảo tôm chua cay 75g" /></app-field>
+        <app-field label="Danh mục *" for="pcat" [error]="err('categoryId')">
+          <p-select inputId="pcat" formControlName="categoryId" [options]="categories()" optionLabel="name" optionValue="id" [filter]="true"
+                    filterPlaceholder="Tìm danh mục" placeholder="Chọn danh mục" emptyMessage="Chưa có danh mục" />
+        </app-field>
+        <app-field label="Đơn vị tính *" for="punit" [error]="err('unitId')">
+          <p-select inputId="punit" formControlName="unitId" [options]="units()" optionLabel="name" optionValue="id" [filter]="true"
+                    filterPlaceholder="Tìm đơn vị" placeholder="Chọn đơn vị tính" emptyMessage="Chưa có đơn vị tính" />
+        </app-field>
+        <app-field label="Mã vạch (barcode)" for="pbar" [error]="err('barcode')" hint="Tùy chọn. 6-14 ký tự chữ và số, dùng khi hàng có sẵn mã vạch.">
+          <input pInputText id="pbar" formControlName="barcode" maxlength="14" (keydown.enter)="$event.preventDefault()" placeholder="VD: 8934563138165" />
+        </app-field>
+        @if (scaleOn()) {
+          <app-field label="Mã hàng cân" for="pscale" [error]="err('scaleCode')" hint="Trùng mã hàng (PLU) đã cài trên cân">
+            <input pInputText id="pscale" formControlName="scaleCode" maxlength="5" inputmode="numeric" (keydown.enter)="$event.preventDefault()" placeholder="VD: 00123" />
+          </app-field>
+        }
+      </section>
+
+      <div class="right stack">
+        <section class="card stack">
+          <h2>Giá và tồn kho</h2>
+          <app-field label="Giá bán *" for="psale" [error]="err('salePrice')">
+            <p-inputnumber inputId="psale" formControlName="salePrice" placeholder="VD: 5.000" locale="vi-VN" suffix=" đ" [min]="0" [maxFractionDigits]="0" />
+          </app-field>
+          @if (isAdmin()) {
+            <app-field label="Giá nhập" for="pcost" [error]="err('costPrice')">
+              <p-inputnumber inputId="pcost" formControlName="costPrice" placeholder="VD: 3.500" locale="vi-VN" suffix=" đ" [min]="0" [maxFractionDigits]="0" />
+            </app-field>
+            @if (belowCost()) { <p-message severity="warn">Giá bán thấp hơn giá nhập.</p-message> }
+          }
+          <div class="field" style="flex-direction: row; align-items: center; gap: 12px">
+            <p-toggleswitch formControlName="trackStock" inputId="ptrack" />
+            <label for="ptrack">Theo dõi tồn kho</label>
+          </div>
+          @if (scaleOn() && form.controls.scaleCode.value?.trim()) {
+            <p-message severity="info">Hàng cân không theo dõi tồn kho.</p-message>
+          }
+          @if (turningOffTracking()) {
+            <p-message severity="warn">Tắt theo dõi: tồn hiện tại ({{ product()?.stockQty }}) sẽ về 0 và được ghi vào sổ tồn.</p-message>
+          }
+          <app-field [label]="isEdit ? 'Tồn kho' : 'Tồn ban đầu'" for="pstock" [error]="err('stockQty')"
+                     [hint]="isEdit && !stockEditable() ? 'Tồn chỉ đổi qua điều chỉnh tồn hoặc khi bán hàng.' : ''">
+            <p-inputnumber inputId="pstock" formControlName="stockQty" placeholder="VD: 100" locale="vi-VN" [min]="0" [maxFractionDigits]="0"
+                           [disabled]="!stockEditable() && isEdit" [readonly]="!stockEditable() && isEdit" />
+          </app-field>
+        </section>
+
+        <section class="card stack">
+          <h2>Ảnh sản phẩm</h2>
+          <div class="img-zone" [class.drag]="dragging()" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+            @if (imagePreview(); as pv) {
+              <img class="preview" [src]="pv" alt="Xem trước ảnh" width="160" height="160" />
+            } @else {
+              <app-product-image [url]="product()?.imageUrl" [size]="160" [alt]="product()?.name ?? ''" />
+            }
+            <div class="stack" style="gap: 8px">
+              <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onFileInput($event)" />
+              <p-button [label]="imagePreview() || product()?.imageUrl ? 'Thay ảnh' : 'Tải ảnh lên'" icon="pi pi-upload" severity="secondary" [outlined]="true" (onClick)="fileInput.click()" />
+              @if (imagePreview() || product()?.imageUrl) {
+                <p-button label="Xóa ảnh" icon="pi pi-trash" severity="danger" [text]="true" (onClick)="removeImage()" />
+              }
+              <span class="muted">Kéo thả ảnh vào đây. Tối đa 5 MB, JPEG/PNG/WebP.</span>
+            </div>
+          </div>
+          @if (imageError()) { <p-message severity="error">{{ imageError() }}</p-message> }
+          @if (imageUploadFailed()) {
+            <p-message severity="error">Chưa tải được ảnh. Sản phẩm đã được lưu. <a href="javascript:void(0)" (click)="uploadImage()">Thử lại</a></p-message>
+          }
+        </section>
+
+        @if (!product() || showQr()) {
+        <section class="card stack">
+          <h2>Mã QR</h2>
+          @if (showQr() && qr(); as q) {
+            <div class="qr">
+              <img [src]="q" [alt]="'Mã QR ' + qrText()" width="120" height="120" />
+              <div class="stack" style="gap: 4px"><strong>{{ qrText() }}</strong>
+                <p-button label="In tem" icon="pi pi-print" severity="secondary" [outlined]="true" [routerLink]="['/in-tem']" [queryParams]="{ ids: product()?.id }" />
+              </div>
+            </div>
+          } @else {
+            <span class="muted">Mã QR được tạo sau khi lưu sản phẩm.</span>
+          }
+        </section>
+        }
+      </div>
+
+      <div class="actions form-actions">
+        <p-button label="Hủy" severity="secondary" [outlined]="true" routerLink="/san-pham" />
+        @if (!isEdit) {
+          <p-button label="Lưu và thêm tiếp" severity="secondary" [outlined]="true" [disabled]="loading() || saving()" (onClick)="save(true)" />
+        }
+        <p-button type="submit" label="Lưu" [loading]="saving()" [disabled]="loading()" />
+      </div>
+    </form>
+    <app-reject-dialog [target]="rejecting()" (closed)="rejecting.set(null)" (done)="onRejected($event)" />
+  }
+</div>

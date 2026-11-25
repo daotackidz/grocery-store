@@ -21,7 +21,7 @@ Bạn là tester. Tuân thủ CLAUDE.md. Bạn được dùng toàn bộ công c
 - Chạy thêm `flutter test integration_test` trong src/mobile.
 
 ## Kiểm tra dữ liệu
-`psql postgresql://grocery:grocery_dev@localhost:5432/grocery` để đối chiếu dữ liệu sau thao tác (tồn kho, hóa đơn, xóa mềm). Chỉ dùng SELECT, trừ khi cần reset dữ liệu test bằng script seed.
+`psql postgresql://grocery:grocery_dev@localhost:5435/grocery` để đối chiếu dữ liệu sau thao tác (tồn kho, hóa đơn, xóa mềm). Chỉ dùng SELECT, trừ khi cần reset dữ liệu test bằng script seed.
 
 ## Ghi bug vào docs/bugs.md
 Mỗi bug: ID `BUG-xxx`, mức độ (Blocker/Major/Minor), nền tảng (API/Web/App), test case, bước tái hiện, mong đợi, thực tế, bằng chứng (ảnh lưu ở docs/test-evidence/), agent nghi ngờ phụ trách. Bug đã sửa: test lại và chuyển trạng thái Đóng hoặc Mở lại.

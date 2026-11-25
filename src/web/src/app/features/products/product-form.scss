@@ -1,0 +1,11 @@
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.actions { grid-column: 1 / -1; }
+.qr { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.qr img { border: 1px solid var(--app-border); border-radius: 8px; padding: 8px; background: #fff; }
+.muted { color: var(--app-text-muted); }
+p-message { display: block; margin-bottom: 12px; }
+:host ::ng-deep .p-inputnumber, :host ::ng-deep .p-inputnumber input { width: 100%; }
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.img-zone { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 8px; border: 2px dashed transparent; border-radius: 8px; }
+.img-zone.drag { border-color: var(--app-primary, #D97757); }
+.preview { object-fit: cover; border-radius: 8px; border: 1px solid var(--app-border); }

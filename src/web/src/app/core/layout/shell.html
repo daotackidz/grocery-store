@@ -1,0 +1,73 @@
+<div class="shell" [style.--store-accent]="store()?.color ?? '#D97757'">
+  <header class="topbar">
+    <button type="button" class="icon-btn menu-btn" aria-label="Mở menu" (click)="navOpen.set(!navOpen())">
+      <i class="pi pi-bars" aria-hidden="true"></i>
+    </button>
+    <a routerLink="/" class="logo"><i class="pi pi-shop" aria-hidden="true"></i><span>Tạp hóa</span></a>
+
+    @if (store(); as s) {
+      <div class="menu-anchor">
+        <button type="button" class="chip" [disabled]="!canSwitch()" (click)="toggle('store', $event)" aria-label="Cửa hàng đang chọn">
+          <span class="dot" [style.background]="s.color"></span>
+          <span class="chip-name">{{ s.name }}</span>
+          <span class="chip-code">· {{ s.storeCode }}</span>
+          @if (!s.isActive) { <span class="badge-off">Ngưng hoạt động</span> }
+          @if (canSwitch()) { <i class="pi pi-chevron-down" aria-hidden="true"></i> }
+        </button>
+        @if (storeMenu()) {
+          <div class="dropdown" (click)="$event.stopPropagation()">
+            @for (st of auth.stores(); track st.id) {
+              <button type="button" class="dd-item" (click)="switchStore(st.id)">
+                <span class="dot" [style.background]="st.color"></span>
+                <span class="dd-text">{{ st.name }} · {{ st.storeCode }}</span>
+                @if (!st.isActive) { <span class="badge-off">Ngưng</span> }
+                @if (st.id === s.id) { <i class="pi pi-check" aria-hidden="true"></i> }
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <span class="spacer"></span>
+
+    <div class="menu-anchor user-anchor">
+      <span class="who"><strong>{{ user()?.fullName }}</strong><span>{{ roleLabel() }}</span></span>
+      <button type="button" class="icon-btn avatar" aria-label="Tài khoản" (click)="toggle('user', $event)">
+        <i class="pi pi-user" aria-hidden="true"></i>
+      </button>
+      @if (userMenu()) {
+        <div class="dropdown right" (click)="$event.stopPropagation()">
+          <div class="dd-head">
+            <strong>{{ user()?.fullName }}</strong>
+            <span>{{ roleLabel() }}</span>
+          </div>
+          <button type="button" class="dd-item" (click)="goChangePassword()">
+            <i class="pi pi-key" aria-hidden="true"></i><span class="dd-text">Đổi mật khẩu</span>
+          </button>
+          <button type="button" class="dd-item" (click)="auth.logout()">
+            <i class="pi pi-sign-out" aria-hidden="true"></i><span class="dd-text">Đăng xuất</span>
+          </button>
+        </div>
+      }
+    </div>
+  </header>
+
+  @if (store() && !store()!.isActive) {
+    <div class="banner-warn">Cửa hàng đã ngưng hoạt động, chỉ xem</div>
+  }
+
+  <div class="body">
+    <nav class="sidebar" [class.open]="navOpen()" aria-label="Menu chính">
+      @for (m of menu(); track m.link) {
+        <a [routerLink]="m.link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!m.exact }"
+           class="nav-item" [attr.title]="m.label" (click)="navOpen.set(false)">
+          <i class="pi {{ m.icon }}" aria-hidden="true"></i><span>{{ m.label }}</span>
+          @if (m.pending && pending.count() > 0) { <span class="badge-off">{{ pending.count() }}</span> }
+        </a>
+      }
+    </nav>
+    @if (navOpen()) { <div class="scrim" (click)="navOpen.set(false)"></div> }
+    <main><router-outlet /></main>
+  </div>
+</div>

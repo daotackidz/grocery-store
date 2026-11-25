@@ -1,0 +1,91 @@
+<div class="page">
+  <div class="page-head">
+    <h1>Nhân viên</h1>
+    @if (!readOnly()) { <p-button label="Thêm nhân viên" icon="pi pi-plus" (onClick)="openAdd()" /> }
+  </div>
+
+  @if (loadError()) {
+    <p-message severity="error">{{ loadError() }} <a href="javascript:void(0)" (click)="load()">Thử lại</a></p-message>
+  }
+
+  <div class="table-wrap">
+    <p-table [value]="items()" [loading]="loading()" dataKey="id">
+      <ng-template #header>
+        <tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Trạng thái</th><th>Quản lý sản phẩm</th>@if (!readOnly()) { <th>Hành động</th> }</tr>
+      </ng-template>
+      <ng-template #body let-s>
+        <tr>
+          <td>{{ s.fullName }}</td>
+          <td>{{ s.username }}</td>
+          <td><p-tag [severity]="s.status === 'Active' ? 'success' : 'danger'" [value]="s.status === 'Active' ? 'Hoạt động' : 'Đã khóa'" /></td>
+          <td>
+            <p-toggleswitch [ngModel]="s.canManageProducts" [disabled]="readOnly()" (ngModelChange)="togglePermission(s, $event)"
+                            [ariaLabel]="'Quyền quản lý sản phẩm của ' + s.fullName" />
+          </td>
+          @if (!readOnly()) {
+            <td>
+              <p-button icon="pi pi-pencil" [text]="true" severity="secondary" ariaLabel="Sửa" title="Sửa" (onClick)="openEdit(s)" />
+              <p-button icon="pi pi-key" [text]="true" severity="secondary" ariaLabel="Đặt lại mật khẩu" title="Đặt lại mật khẩu" (onClick)="openReset(s)" />
+              <p-button [icon]="s.status === 'Active' ? 'pi pi-lock' : 'pi pi-lock-open'" [text]="true" severity="secondary"
+                        [ariaLabel]="s.status === 'Active' ? 'Khóa' : 'Mở khóa'" [title]="s.status === 'Active' ? 'Khóa' : 'Mở khóa'" (onClick)="toggleLock(s)" />
+              <p-button icon="pi pi-arrow-right-arrow-left" [text]="true" severity="secondary" ariaLabel="Chuyển cửa hàng" title="Chuyển cửa hàng" (onClick)="openTransfer(s)" />
+            </td>
+          }
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="5"><div class="empty"><i class="pi pi-inbox" aria-hidden="true"></i><span>Chưa có nhân viên nào</span></div></td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<p-dialog [header]="target() ? 'Sửa nhân viên' : 'Thêm nhân viên'" [visible]="kind() === 'edit'" (visibleChange)="!$event && close()" [modal]="true" [style]="{ width: '480px', maxWidth: '95vw' }">
+  <form class="stack" [formGroup]="form" (ngSubmit)="saveEdit()" novalidate>
+    @if (formError()) { <p-message severity="error">{{ formError() }}</p-message> }
+    <app-field label="Họ tên *" for="sfn" [error]="err('fullName')"><input pInputText id="sfn" formControlName="fullName" placeholder="VD: Trần Thị Bích" /></app-field>
+    <app-field label="Tên đăng nhập *" for="sun" [error]="err('username')"><input pInputText id="sun" formControlName="username" placeholder="VD: tranthibich" /></app-field>
+    @if (!target()) {
+      <app-field label="Mật khẩu tạm *" for="spw" [error]="err('password')" hint="Nhân viên phải đổi mật khẩu lần đầu đăng nhập.">
+        <p-password inputId="spw" formControlName="password" placeholder="Nhập mật khẩu tạm" [feedback]="false" [toggleMask]="true" autocomplete="new-password" />
+      </app-field>
+    }
+    <div class="field" style="flex-direction: row; align-items: center; gap: 12px">
+      <p-toggleswitch formControlName="canManageProducts" inputId="sperm" />
+      <label for="sperm">Được quản lý sản phẩm</label>
+    </div>
+    <div class="form-actions">
+      <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+      <p-button type="submit" label="Lưu" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog header="Đặt lại mật khẩu" [visible]="kind() === 'reset'" (visibleChange)="!$event && close()" [modal]="true" [style]="{ width: '440px', maxWidth: '95vw' }">
+  <form class="stack" [formGroup]="resetForm" (ngSubmit)="saveReset()" novalidate>
+    <p style="margin: 0">Đặt mật khẩu tạm cho <strong>{{ target()?.fullName }}</strong>. Nhân viên phải đổi mật khẩu khi đăng nhập lại.</p>
+    @if (formError()) { <p-message severity="error">{{ formError() }}</p-message> }
+    <app-field label="Mật khẩu tạm *" for="rpw" [error]="resetErr()" hint="Tối thiểu 8 ký tự, có chữ và số.">
+      <p-password inputId="rpw" formControlName="password" placeholder="Nhập mật khẩu tạm" [feedback]="false" [toggleMask]="true" autocomplete="new-password" />
+    </app-field>
+    <div class="form-actions">
+      <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+      <p-button type="submit" label="Đặt lại" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog header="Chuyển cửa hàng" [visible]="kind() === 'transfer'" (visibleChange)="!$event && close()" [modal]="true" [style]="{ width: '480px', maxWidth: '95vw' }">
+  <div class="stack">
+    <p-message severity="warn">Chuyển <strong>{{ target()?.fullName }}</strong> sang cửa hàng khác: phiên đăng nhập hiện tại sẽ bị đăng xuất và quyền quản lý sản phẩm được đặt lại về tắt.</p-message>
+    @if (formError()) { <p-message severity="error">{{ formError() }}</p-message> }
+    <app-field label="Cửa hàng đích *" for="dest">
+      <p-select inputId="dest" [options]="destinations()" optionLabel="label" optionValue="id" optionDisabled="disabled" [ngModel]="destId()"
+                (ngModelChange)="destId.set($event)" placeholder="Chọn cửa hàng" emptyMessage="Không có cửa hàng khác" appendTo="body" />
+    </app-field>
+    <div class="form-actions">
+      <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+      <p-button label="Chuyển" [disabled]="!destId()" [loading]="saving()" (onClick)="saveTransfer()" />
+    </div>
+  </div>
+</p-dialog>

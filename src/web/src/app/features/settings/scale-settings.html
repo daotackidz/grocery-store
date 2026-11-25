@@ -1,0 +1,38 @@
+<div class="page">
+  <div class="page-head"><h1>Cài đặt cửa hàng</h1></div>
+
+  @if (loadError()) {
+    <p-message severity="error">{{ loadError() }} <a href="javascript:void(0)" (click)="load()">Thử lại</a></p-message>
+  } @else if (!loading()) {
+    <section class="card stack">
+      <h2>Mã cân</h2>
+      <div class="field" style="flex-direction: row; align-items: center; gap: 12px">
+        <p-toggleswitch [ngModel]="enabled()" (ngModelChange)="enabled.set($event)" inputId="sc-on" [disabled]="readOnly()" />
+        <label for="sc-on">Bật mã cân</label>
+      </div>
+
+      @if (!enabled()) {
+        <p-message severity="warn">Tem cân sẽ được xử lý như mã vạch thường.</p-message>
+      } @else {
+        <app-field label="Tiền tố" for="sc-prefix" hint="Hai chữ số đầu của tem, từ 20 đến 29.">
+          <p-select inputId="sc-prefix" [options]="prefixes" [ngModel]="prefix()" (ngModelChange)="prefix.set($event)" [disabled]="readOnly()" />
+        </app-field>
+        <app-field label="Đơn vị giá" for="sc-unit" hint="Giá trị 5 số trên tem nhân với đơn vị này ra thành tiền.">
+          <p-select inputId="sc-unit" [options]="units" optionLabel="label" optionValue="value" [ngModel]="unit()" (ngModelChange)="unit.set($event)" [disabled]="readOnly()" />
+        </app-field>
+        <div class="stack" style="gap: 4px">
+          <strong>Cấu trúc tem cân (13 số)</strong>
+          <span>{{ prefix() }} (tiền tố) + 5 số mã hàng cân + 5 số thành tiền + 1 số kiểm tra</span>
+          <span>Ví dụ: <code>{{ example().barcode }}</code> = {{ example().amount | vnd }}</span>
+          <span class="muted">Nhập Mã hàng cân cho sản phẩm ở form Sản phẩm.</span>
+          <a routerLink="/san-pham">Gán mã hàng cân cho sản phẩm</a>
+        </div>
+      }
+
+      @if (formError()) { <p-message severity="error">{{ formError() }}</p-message> }
+      <div class="form-actions">
+        <p-button label="Lưu cài đặt" [loading]="saving()" [disabled]="readOnly()" (onClick)="save()" />
+      </div>
+    </section>
+  }
+</div>
