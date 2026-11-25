@@ -17,6 +17,7 @@ import { ScaleSettingsService } from '../settings/scale-settings.service';
 import { PendingService } from '../approvals/pending.service';
 import { RejectDialog, RejectTarget } from '../approvals/reject-dialog';
 import { VnTimePipe } from '../../core/format';
+import { StockLedger } from '../stock/stock-ledger';
 import { qrDataUrl } from '../labels/label-render';
 import { BARCODE_PATTERN, Product, ProductResult, ProductWarning, validateImage } from './product.models';
 
@@ -27,7 +28,7 @@ export function barcodeRule(c: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-product-form',
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, MessageModule, SelectModule, ToggleSwitchModule, Field, ProductImage, RejectDialog, VnTimePipe],
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, MessageModule, SelectModule, ToggleSwitchModule, Field, ProductImage, RejectDialog, VnTimePipe, StockLedger],
   templateUrl: './product-form.html',
   styleUrl: './product-form.scss',
 })
@@ -46,6 +47,7 @@ export class ProductForm {
   readonly isEdit = this.id !== null;
   readonly isAdmin = computed(() => this.auth.user()?.role !== 'Staff');
   readonly scaleOn = computed(() => this.isAdmin() && !!this.scaleSvc.settings()?.scaleEnabled);
+  tab = signal<'info' | 'history'>('info');
   categories = signal<{ id: number; name: string }[]>([]);
   units = signal<{ id: number; name: string }[]>([]);
   product = signal<Product | null>(null);
@@ -71,7 +73,9 @@ export class ProductForm {
     barcode: ['', barcodeRule],
     salePrice: [null as number | null, [Validators.required, Validators.min(0)]],
     costPrice: [null as number | null, Validators.min(0)],
-    stockQty: [0 as number | null, Validators.min(0)],
+    stockQty: [0 as number | null, (c: AbstractControl): ValidationErrors | null =>
+      c.value === null || c.value === '' || (Number.isInteger(c.value) && c.value >= 0 && c.value <= 999999) ? null
+        : { pattern: { message: 'Tồn phải là số nguyên từ 0 đến 999999.' } }],
     trackStock: [true],
     scaleCode: ['', (c: AbstractControl): ValidationErrors | null =>
       !(c.value ?? '').trim() || /^\d{5}$/.test(c.value.trim()) ? null : { pattern: { message: 'Mã hàng cân gồm đúng 5 chữ số.' } }],

@@ -1,0 +1,108 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <app-breadcrumb [trail]="['Hệ thống', 'Nhật ký thao tác']" />
+      <h1>Nhật ký thao tác</h1>
+      <p class="desc">Ai đã làm gì, lúc nào, thành công hay thất bại. Chỉ xem.</p>
+    </div>
+    <p-button [label]="onlyErrors() ? 'Hiện tất cả' : 'Chỉ xem lỗi'" icon="pi pi-exclamation-triangle" severity="danger" [outlined]="!onlyErrors()" (onClick)="toggleOnlyErrors()" />
+  </div>
+
+  <div class="filters">
+    <app-range-select [presets]="presets" mode="datetime" [(preset)]="preset" [(from)]="from" [(to)]="to" (changed)="refilter()" />
+    <span class="search">
+      <i class="pi pi-user" aria-hidden="true"></i>
+      <input pInputText type="search" placeholder="Tên đăng nhập" aria-label="Lọc theo người dùng" [ngModel]="username()" (ngModelChange)="onTextInput('username', $event)" />
+    </span>
+    <p-select [options]="groupOptions" optionLabel="label" optionValue="value" [ngModel]="group()" (ngModelChange)="group.set($event); refilter()" ariaLabel="Lọc theo nhóm" />
+    <p-select [options]="resultOptions" optionLabel="label" optionValue="value" [ngModel]="result()" (ngModelChange)="result.set($event); refilter()" ariaLabel="Lọc theo kết quả" />
+    <p-select [options]="levelOptions" optionLabel="label" optionValue="value" [ngModel]="level()" (ngModelChange)="level.set($event); refilter()" ariaLabel="Lọc theo mức" />
+    <p-select [options]="sourceOptions" optionLabel="label" optionValue="value" [ngModel]="source()" (ngModelChange)="source.set($event); refilter()" ariaLabel="Lọc theo nguồn" />
+    <span class="search">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input pInputText type="search" placeholder="Mã đối tượng, mã lỗi" aria-label="Từ khóa" [ngModel]="search()" (ngModelChange)="onTextInput('search', $event)" />
+    </span>
+    <p-button label="Xóa lọc" icon="pi pi-filter-slash" styleClass="clear-link" [text]="true" (onClick)="clearFilters()" />
+  </div>
+
+  @if (dateInvalid()) {
+    <p-message severity="error">Thời điểm kết thúc phải sau hoặc bằng thời điểm bắt đầu.</p-message>
+  }
+  @if (loadError()) {
+    <p-message severity="error">{{ loadError() }} <a href="javascript:void(0)" (click)="load()">Thử lại</a></p-message>
+  }
+
+  <div class="layout" [class.has-detail]="selectedId() !== null">
+    <div class="table-wrap main">
+      <p-table [value]="items()" [lazy]="true" (onLazyLoad)="onLazy($event)" [loading]="loading()" dataKey="id"
+               [paginator]="true" [rows]="rows()" [first]="first()" [totalRecords]="total()" [rowsPerPageOptions]="[10, 20, 50]"
+               [tableStyle]="{ 'min-width': '44rem' }" currentPageReportTemplate="{first}-{last} / {totalRecords}" [showCurrentPageReport]="true">
+        <ng-template #header>
+          <tr>
+            <th>Thời điểm</th>
+            <th>Người dùng</th>
+            <th class="hide-md">Nhóm</th>
+            <th>Hành động</th>
+            <th>Đối tượng</th>
+            <th>Kết quả</th>
+            <th>Mức</th>
+            <th class="hide-md">Nguồn</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-r>
+          <tr class="clickable" [class]="rowClass(r)" [class.sel]="r.id === selectedId()" tabindex="0" (click)="open(r)" (keydown.enter)="open(r)">
+            <td class="nw">{{ r.createdAt | vnTime }}</td>
+            <td>{{ r.username }}</td>
+            <td class="hide-md">{{ groupLabel(r.actionGroup) }}</td>
+            <td>{{ r.actionText }}</td>
+            <td class="obj" [attr.title]="r.entityType ? r.entityType + (r.entityId ? ' #' + r.entityId : '') : null">{{ r.entityType }}@if (r.entityId) { <span class="muted"> #{{ r.entityId }}</span> }</td>
+            <td class="nw">
+              @if (r.result === 'Failure') { <p-tag severity="danger" value="Thất bại" /> } @else { <p-tag severity="success" value="Thành công" /> }
+            </td>
+            <td><p-tag [severity]="r.level === 'Error' ? 'danger' : r.level === 'Warning' ? 'warn' : 'secondary'" [value]="r.level" /></td>
+            <td class="hide-md">{{ r.source }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr><td colspan="8"><div class="empty"><i class="pi pi-inbox" aria-hidden="true"></i><span>Không có nhật ký trong bộ lọc này</span></div></td></tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    @if (selectedId() !== null) {
+      <aside class="detail" aria-label="Chi tiết nhật ký">
+        <div class="detail-head">
+          <strong>Chi tiết thao tác</strong>
+          <p-button icon="pi pi-times" [text]="true" severity="secondary" ariaLabel="Đóng" (onClick)="close()" />
+        </div>
+        @if (detailLoading()) { <span class="muted">Đang tải...</span> }
+        @if (detailError()) { <p-message severity="error">{{ detailError() }}</p-message> }
+        @if (selected(); as d) {
+          <dl>
+            <dt>Hành động</dt><dd>{{ d.actionText }} <span class="muted">({{ d.action }})</span></dd>
+            <dt>Thời điểm</dt><dd>{{ d.createdAt | vnTime }}</dd>
+            <dt>Người dùng</dt><dd>{{ d.username || '—' }}@if (d.userRole) { <span class="muted"> · {{ d.userRole }}</span> }</dd>
+            <dt>Kết quả</dt><dd>{{ d.result === 'Failure' ? 'Thất bại' : 'Thành công' }} · {{ d.level }}@if (d.httpStatus) { · HTTP {{ d.httpStatus }} }</dd>
+            @if (d.errorCode) { <dt>Mã lỗi</dt><dd>{{ d.errorCode }}</dd> }
+            @if (d.message) { <dt>Thông báo</dt><dd>{{ d.message }}</dd> }
+            <dt>Đối tượng</dt><dd>{{ d.entityType || '—' }}@if (d.entityId) { #{{ d.entityId }} }</dd>
+            <dt>Nguồn</dt><dd>{{ d.source }}</dd>
+            <dt>IP</dt><dd>{{ d.ip || '—' }}</dd>
+            @if (d.path) { <dt>Yêu cầu</dt><dd class="wrap">{{ d.httpMethod }} {{ d.path }}@if (d.durationMs !== null) { · {{ d.durationMs }} ms }</dd> }
+            @if (d.userAgent) { <dt>Trình duyệt/thiết bị</dt><dd class="wrap">{{ d.userAgent }}</dd> }
+            @if (d.correlationId) { <dt>Mã vết</dt><dd class="wrap">{{ d.correlationId }}</dd> }
+          </dl>
+          <strong>Giá trị trước / sau</strong>
+          @if (changeRows().length) {
+            <ul class="changes">
+              @for (c of changeRows(); track $index) { <li>{{ c }}</li> }
+            </ul>
+          } @else {
+            <div class="muted">Không có thay đổi dữ liệu.</div>
+          }
+        }
+      </aside>
+      <div class="backdrop" (click)="close()"></div>
+    }
+  </div>
+</div>

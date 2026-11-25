@@ -29,6 +29,7 @@ public class UpdateScaleSettingsRequestValidator : AbstractValidator<UpdateScale
 public class ScaleSettingsController(AppDbContext db, ICurrentStore store, AuditContext audit) : ControllerBase
 {
     [HttpGet]
+    [Audit("store.scale_view", AuditGroup.Store, "Xem cấu hình cân", OnSuccess = false)]
     public async Task<IActionResult> Get(CancellationToken ct) =>
         Ok(Map(await db.Stores.AsNoTracking().FirstAsync(s => s.Id == store.StoreId, ct)));
 

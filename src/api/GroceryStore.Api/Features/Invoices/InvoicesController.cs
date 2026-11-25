@@ -188,6 +188,7 @@ public class InvoicesController(AppDbContext db, ICurrentStore store, ICurrentUs
         (await db.Database.SqlQuery<DateOnly>($"select (now() at time zone 'Asia/Ho_Chi_Minh')::date as \"Value\"").ToListAsync(ct)).Single();
 
     [HttpGet]
+    [Audit("invoice.list", AuditGroup.Invoice, "Xem danh sách hóa đơn", OnSuccess = false)]
     public async Task<IActionResult> List(DateOnly? dateFrom, DateOnly? dateTo, long? sellerId, InvoiceStatus? status, string? search,
         int page = 1, int pageSize = 20, CancellationToken ct = default)
     {
@@ -213,7 +214,7 @@ public class InvoicesController(AppDbContext db, ICurrentStore store, ICurrentUs
         if (!string.IsNullOrWhiteSpace(search))
         {
             var q = search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
-            query = query.Where(i => EF.Functions.ILike(i.InvoiceNo, "%" + q + "%"));
+            query = query.Where(i => EF.Functions.ILike(i.InvoiceNo, "%" + q + "%", "\\"));
         }
 
         var totalItems = await query.CountAsync(ct);
@@ -227,6 +228,7 @@ public class InvoicesController(AppDbContext db, ICurrentStore store, ICurrentUs
     }
 
     [HttpGet("{id:long}")]
+    [Audit("invoice.detail", AuditGroup.Invoice, "Xem chi tiết hóa đơn", OnSuccess = false)]
     public async Task<IActionResult> Get(long id, CancellationToken ct)
     {
         var i = await db.FindOrNotFoundAsync<Invoice>(id, ct);

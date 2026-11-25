@@ -380,6 +380,9 @@ Chuẩn bị chung: emulator, app trỏ `http://10.0.2.2:5080`; ảnh QR sinh t�
 | TC-UC23-3 | API | `nv1`, `nv2` gọi API điều chỉnh | - | 403 |
 | TC-UC23-4 | W | Tạo SP tồn âm (bán vượt), lọc "Hết/âm/sắp hết"; kiểm ngưỡng <= 5 | tồn -2, 0, 5, 6 | Tồn <= 5 hiện, 6 không; tô cảnh báo |
 | TC-UC23-5 | W, DB | Điều chỉnh bằng tồn hiện tại | - | "Tồn không thay đổi", không dòng sổ mới |
+| TC-UC23-6 | W | Mở W10 (930 px, 1280 px), đối chiếu canvas W10: có "Tồn hiện tại" kèm đơn vị, khối "Thay đổi: x (a -> b)" khi nhập tồn mới, lịch sử dạng bảng Giờ/Trước/Sau/Lý do/Người, Esc đóng, không tràn ngang | SP000052 | Khớp canvas/03 mục W10; giờ hiển thị giờ VN |
+| TC-UC23-7 | W | Gõ tồn mới bằng bàn phím `1.5`, `abc`, `-3`, `1000000`, bỏ trống, rồi Lưu | - | Mỗi trường hợp báo lỗi tiếng Việt hoặc ô không nhận ký tự; không có trường hợp nào tự đổi thành số khác rồi lưu |
+| TC-UC23-8 | API, DB | `POST stock-adjustments` với SP không theo dõi tồn, SP cửa hàng khác, SP đã xóa; lý do 301 ký tự, có khoảng trắng 2 đầu; SuperAdmin chưa chọn cửa hàng; điều chỉnh song song với bán cùng SP (6 lần) | - | 422/404/403 đúng 04 mục 10.14; lý do được trim; chuỗi sổ liên tục, tồn = tổng sổ |
 
 ## Nhóm D (tiếp): Sổ tồn và nhật ký
 
@@ -397,6 +400,9 @@ Chuẩn bị chung: emulator, app trỏ `http://10.0.2.2:5080`; ảnh QR sinh t�
 | TC-UC27-9 | API, DB | Gây lỗi giữa lúc lưu HĐ (giá lệch, SP B, hoặc mock 500) rồi đếm dòng sổ/tồn | - | Không dòng sổ nào, tồn không đổi |
 | TC-UC27-10 | API, DB | Bán SP track_stock tắt | - | Không dòng sổ, tồn không đổi |
 | TC-UC27-11 | DB | `update`/`delete` trực tiếp stock_movements (trong transaction rồi rollback) | - | Trigger chặn, lỗi (BR-20a). Lưu ý đây là ngoại lệ chỉ-SELECT, chạy trong `begin; ... rollback;` |
+| TC-UC27-12 | W | Mở W20 ở 930 px và 1280 px, đối chiếu canvas W20 (tiêu đề phụ, bộ lọc, badge loại, cột, phân trang); bấm mã hóa đơn; tab "Lịch sử tồn" ở chi tiết sản phẩm | - | Khớp canvas/03; không tràn ngang trang; mã HĐ mở W15; tab chỉ có dòng của SP đó |
+| TC-UC27-13 | API | Tham số sai: `type=Foo`, `dateFrom=2026-13-01`, `dateTo` < `dateFrom`, `pageSize=101`, `page=0` | - | 422 kèm thông báo tiếng Việt theo từng trường |
+| TC-XS-02b | API | Admin B gọi sổ tồn với `productId` của SP A; Admin A điều chỉnh SP B (cả SP B đã xóa) | ID SP A, SP B | Sổ B không có dòng của A (rỗng); điều chỉnh: 404, có bản ghi `CROSS_STORE_ACCESS`, tồn B không đổi |
 
 SQL đối chiếu tồn = tổng sổ (BR-20a, chạy bằng `psql postgresql://grocery:grocery_dev@localhost:5435/grocery`). Kỳ vọng mỗi truy vấn trả 0 dòng:
 ```sql
@@ -451,6 +457,11 @@ Truy vấn kiểm trong DB (cột theo 02 mục 8b; đã chạy thử cú pháp 
 | TC-UC28-12 | A, API | Làm lỗi ghi audit (đổi tên bảng `audit_logs` tạm trong DB test hoặc khóa bảng; cần xin PM/dev môi trường, không sửa code) rồi bán hàng | - | Bán hàng vẫn thành công; lỗi ghi vào log máy chủ. Khôi phục bảng sau test |
 | TC-UC28-13 | API, W, DB | Gọi PUT/PATCH/DELETE vào API nhật ký; tìm nút sửa/xóa trên UI; `update/delete` trực tiếp trong `begin; rollback;` | - | 405/403/404; không có nút; trigger append-only chặn |
 | TC-UC28-16 | DB | Grep nội dung `audit_logs` tìm mật khẩu, token, liên kết đặt lại, giá nhập trong bản ghi Staff-visible (BR-50) | - | Không có |
+| TC-UC28-17 | W | Mở W21 ở 930 px, 1280 px, 1366 px và 1920 px, đối chiếu canvas W21 (cột, nút "Chỉ xem lỗi", ngăn chi tiết, nền dòng lỗi) | - | Đủ cột Thời điểm, Người dùng, Nhóm, Hành động, Đối tượng, Kết quả, Mức, Nguồn từ 1280 px (bảng cuộn ngang hoặc ẩn bớt cột chỉ khi < 1024 px, T-506); ngăn chi tiết phủ khi < 1024 px |
+| TC-UC28-18 | W, API | Chi tiết bản ghi `stock.adjust` Success, `catalog.product_update` | - | Hiện đúng giá trị trước/sau của từng trường, gồm lý do điều chỉnh; tên trường tiếng Việt |
+| TC-UC28-19 | API, DB | Thao tác GĐ2-GĐ4 qua API: danh mục (tạo/sửa/xóa), đơn vị (tạo/xóa), nhân viên (tạo/sửa/khóa/mở/đặt lại mật khẩu/chuyển), sản phẩm (sửa giá, xóa), hóa đơn (tạo/hủy), điều chỉnh tồn; đếm bản ghi mỗi thao tác | - | Đúng 1 bản ghi Success mỗi thao tác, `changes` có diff, không có mật khẩu |
+| TC-UC28-20 | API | Lọc audit-logs theo `group`, `result`, `level`, `source`, `username`, `search`; tham số sai (`group=Foo`, `from=abc`, `to` < `from`, `page=0`, `pageSize=101`); POST/PUT/PATCH/DELETE; chi tiết ngoài phạm vi | - | Số bản ghi khớp SELECT; 422; 405 `Allow: GET`; 404 |
+| TC-UC28-21 | API | Lỗi 4xx của endpoint chưa gán nhóm nghiệp vụ (vd 422 ở `/api/audit-logs`) | - | Nhóm theo 04 mục 11: chỉ lỗi 5xx vào `System` |
 
 ## Nhóm F: Vòng 8 (duyệt sản phẩm, tra giá offline, ảnh, mã cân)
 
@@ -588,3 +599,19 @@ Tên cột thật theo docs/02-thiet-ke-db.md; tester chỉnh truy vấn khi ch�
 - Pass: UC15-13 (UPC-A 12 số <-> EAN-13 cả hai chiều), UC15-16 (emulator không có đèn: nút ẩn), UC19-8 (lần 1 danh mục/đơn vị trống, lần 2 điền sẵn; 8 chạm lần đầu, 8 chạm khi đã điền sẵn gồm "Thêm vào giỏ ngay"), UC19-9 (Quét tiếp, Thêm vào giỏ ngay), UC19-10 (A16 gắn mã, SP có barcode mờ/chặn, DB không tạo SP mới), UC19-11 (mất mạng giữ form, Thử lại đúng 1 SP), UC20-8, 9, 10, 11, 12 (Dán mã), UC21-6 phần ảnh > 10 MB, UC21-7 (ảnh thật banh-gau-vang-8935009922225.png tạo SP mới), BUG-021 nhánh Tải ảnh lên, cảnh báo trùng tên trước khi lưu (Gắn mã / Vẫn tạo mới / Hủy; DB không tạo SP khi chưa chọn), A11 Thêm -> Quét barcode (Dán mã điền; mã trùng báo "Mã vạch đã được dùng cho sản phẩm Keo test"), W09 "Lưu và thêm tiếp" (form reset, giữ danh mục/đơn vị, focus ô Tên, toast, 409 giữ form).
 - Fail: W09 Enter ở ô barcode submit form (BUG-026); nv1 sau đổi tài khoản vẫn thấy nút tạo (BUG-027); Nhập mã tràn 19 px (BUG-025); cảnh báo trùng thiếu giá/barcode (BUG-028).
 - Không kiểm được: UC15-14 (camera ảo không có QR, chỉ thấy lớp mờ khi thẻ mở), UC15-15 rung/âm thực tế (code dùng HapticFeedback/SystemSound, công tắc có ở Tài khoản), UC20-14 (clipboard ảnh), UC21-6 PDF (trình chọn trên emulator là photo picker, không chọn được PDF), `flutter test integration_test`.
+
+## Kết quả chạy T-507 (2026-11-25, tester; web Chrome 930/1280/1366/1920 px, API curl, DB docker exec psql)
+- Pass: TC-UC23-1, 23-3, 23-4, 23-5, 23-8; TC-UC27-1, 27-2, 27-3, 27-4 (API), 27-5, 27-6, 27-7, 27-8, 27-9, 27-10, 27-11, 27-13; TC-UC28-1, 28-4, 28-5, 28-8, 28-9, 28-10, 28-11, 28-13, 28-15 (phần ghi sổ), 28-16, 28-19, 28-20; TC-XS-02 (phần điều chỉnh tồn) và TC-XS-02b. SQL BR-20a (5 truy vấn) đều 0 dòng sau chuỗi biến động và sau 6 lần điều chỉnh song song với bán. Trigger append-only chặn update/delete trên stock_movements và audit_logs. Điều chỉnh tồn có audit `stock.adjust` (changes code, reason, stock_qty old/new).
+- Fail: TC-UC23-2/23-7 (gõ `1.5` thành 15 rồi lưu, BUG-035); TC-UC23-6 (W10 lệch canvas, BUG-036); TC-UC27-12 và TC-UC28-17 (menu thiếu nhóm Kho/Hệ thống BUG-037, W21 ẩn 4 cột <= 1400 px BUG-038, W20/W21 lệch canvas BUG-040); TC-UC28-18 (chi tiết mất lý do, BUG-039); TC-UC28-21 (nhóm System lẫn 4xx, BUG-041).
+- Chưa chạy: TC-UC28-2/3 (đăng nhập sai qua giao diện root, đã có ở vòng trước), 28-6, 28-7 (đăng xuất/đổi nhân viên qua UI), 28-12, 28-14 (cần mock 500/khóa bảng, xin PM/dev), SuperAdmin chưa được gán cửa hàng (BR-52 che `entityId`/`changes`): môi trường seed gán root cả hai cửa hàng; UC27-9 phần mock 500; UC23-4 phần UI lọc "Hết/âm" đã kiểm (tồn -2/0/5 hiện, 6 không).
+- Môi trường: không có `psql` trên máy, dùng `docker exec -i grocery-db psql -U grocery -d grocery`. Staff đăng nhập API cần `X-Client: App` (web trả 403 đúng thiết kế).
+- Ảnh: docs/test-evidence/T507-W10-1280-mo.png, T507-W10-1280-sau-luu.png, T507-W10-930.png, T507-W20-1280.png, T507-W20-930.png, T507-W21-930.png, T507-W21-930-chi-tiet.png, T507-W21-1280-chi-tiet.png, T507-W21-1366.png, T507-W09-lich-su-ton-1366.png, T507-W08-1280.png.
+
+## Kết quả chạy T-510 (2026-11-25, tester; web Chrome 930/1024/1280/1366 px, API curl, DB docker exec psql)
+- Pass: TC-UC23-2, 23-6, 23-7 (gõ `1.5`, `abc`, `-3`, `1000000`, rỗng đều báo lỗi tiếng Việt, 0 POST, stock_movements giữ nguyên; 7 hợp lệ lưu 10 -> 7); TC-UC27-12; TC-UC28-17 (scrollWidth = clientWidth ở 1366/1280/1024/930); TC-UC28-18; TC-UC28-21 (0 dòng System < 500 từ 14:47 UTC). Hồi quy: W09 Tồn ban đầu `1.5` báo lỗi, `10` lưu đúng; W08 danh sách và nút Điều chỉnh tồn; W14 tìm `0004`; invoices search `%`, `_` = 0 dòng, `HD2026` = 11.
+- Bug mới: BUG-042 (Minor, thông báo lỗi cũ ở W10). Dữ liệu test: SP000058 đã xóa mềm.
+
+## Kết quả chạy T-511 (2026-11-25, tester; web Chrome 930/1280 px, API curl, DB docker exec psql)
+- Pass: TC-UC23-7 (BUG-042 đóng: lỗi mất ngay khi gõ 7, hiện lại khi xóa trống, 1 POST), TC-UC23-2 (1.5, abc, -3, 1000000 báo lỗi, 0 POST), TC-UC23-6 (930 px không tràn ngang); W09 Tồn ban đầu `1.5` báo lỗi, gõ `10` lỗi mất; W21 lọc nhóm "Bảo mật" đúng; console không lỗi.
+- Pass FIX-029: 405 -> Security; STORE_NOT_SELECTED -> Invoice/Stock với action_text theo thao tác; Staff FORBIDDEN -> Security; SQL 'Yêu cầu thất bại' = 0, System < 500 = 0.
+- Môi trường: login API cần header `X-Client: Web` (Admin) hoặc `App` (Staff); body điều chỉnh tồn dùng `newQty`.

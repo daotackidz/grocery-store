@@ -38,6 +38,14 @@ Mức độ: `Blocker` · `Major` · `Minor` — Trạng thái: `Mới` · `Đã
 | BUG-032 | Minor | App | T-440 / TC-UC29-11 (BR-63) | Thanh toán có món bị Rejected: sau "Bỏ khỏi giỏ" giỏ trống nhưng vẫn ở màn Thanh toán (0 đ, "Tiền thừa: 8.000 đ", Hoàn tất vô hiệu), phải bấm Back thủ công; nên quay về giỏ/Quét | mobile-dev | chưa giao | Đóng |
 | BUG-033 | Minor | App | T-440 / TC-UC31-3 (A08) | Tạo SP có ảnh rồi bấm "Thêm vào giỏ ngay": dòng giỏ hiện hình mẫu thay vì ảnh vừa tải (thêm từ A07 thì có ảnh) | mobile-dev | chưa giao | Đóng |
 | BUG-034 | Minor | App | T-440 / TC-UC30-5 | Offline, màn Giỏ hàng (A08): nút "Thanh toán" vẫn bấm được, chỉ báo "Không kết nối được máy chủ" ở bước Hoàn tất (thanh giỏ ở A04 đã "Cần kết nối mạng"); spec: vô hiệu hoặc "Cần kết nối mạng" | mobile-dev | chưa giao | Đóng |
+| BUG-035 | Major | Web | T-507 / TC-UC23-2, UC23-7 (W10) | Ô "Tồn mới" ở W10 bỏ dấu `.` khi gõ: `1.5` thành 15, bấm Lưu là điều chỉnh tồn 0 -> 15 (đã ghi sổ và audit) không báo lỗi; không có bước xem trước thay đổi để người dùng nhận ra | web-dev | FIX-022 (test ở T-510) | Đóng |
+| BUG-036 | Minor | Web | T-507 / TC-UC23-6 (W10) | W10 lệch canvas/03: thiếu khối "Thay đổi: -8 (15 -> 7)" khi nhập tồn mới; "Tồn hiện tại" không kèm đơn vị và xếp dọc (canvas 2 cột cạnh nhau); lịch sử là danh sách chấm thay vì bảng Giờ/Trước/Sau/Lý do/Người, thiếu khoảng trắng ("10 -> 0(-10, Điều chỉnh)· Hu hong·"); tên sản phẩm và mã dính nhau, mã không dùng font mono | web-dev | FIX-022 (test ở T-510) | Đóng |
+| BUG-037 | Minor | Web | T-507 / 03 mục 4.1, canvas W10/W20/W21 | Sidebar là một danh sách phẳng, không có nhóm "Kho" (Sổ tồn) và "Hệ thống" (Nhật ký thao tác, Cài đặt cửa hàng) như 03 và canvas; "Chờ duyệt" tách khỏi Sản phẩm | web-dev | FIX-023 (test ở T-510) | Đóng |
+| BUG-038 | Major | Web | T-507 / TC-UC28-17 (W21) | W21 chỉ hiện 4/8 cột (Thời điểm, Người dùng, Hành động, Kết quả) ở mọi viewport <= 1400 px (gồm 1366 và 1280; `audit-log.scss` `.hide-lg`): mất cột Nhóm, Đối tượng, Mức, Nguồn dù bảng còn rộng 975-1061 px. T-506 chỉ cho ẩn bớt cột khi < 1024 px; 1920 px đủ 8 cột | web-dev (PM: sửa W21, giữ W08, lý do ở FIX-024) | FIX-024 (test ở T-510) | Đóng |
+| BUG-039 | Minor | Web | T-507 / TC-UC28-18 (W21) | Ngăn chi tiết "Giá trị trước/sau" của `stock.adjust`: `code` và `reason` hiện "-" / "-" (giá trị không dạng {old,new}), mất lý do điều chỉnh; tên trường thô (`stock_qty`, `code`) thay vì tiếng Việt | web-dev | FIX-024 (test ở T-510) | Đóng |
+| BUG-040 | Minor | Web | T-507 / TC-UC27-12, UC28-17 (W20, W21) | W20/W21 lệch canvas: không có breadcrumb và dòng mô tả dưới tiêu đề ("Lịch sử mọi biến động tồn... Chỉ xem."); lọc thời gian là 2 ô ngày (canvas: một ô chọn khoảng "30 ngày gần nhất"/"24 giờ gần nhất"); màu badge loại ở W20 khác canvas (Điều chỉnh xanh, Bán xanh dương, Tồn ban đầu xám; canvas Điều chỉnh oat, Bán xám, Tồn ban đầu xanh dương); nút "Chỉ xem lỗi" xám thay vì viền/chữ đỏ; "Xóa lọc" xám thay vì màu liên kết; W21 hành động thất bại hiện "Yêu cầu thất bại" chung | web-dev (chữ "Yêu cầu thất bại": backend-dev ở FIX-026) | FIX-024 (W21), FIX-025 (W20), FIX-026 (test ở T-510) | Đóng |
+| BUG-041 | Minor | API | T-507 / TC-UC28-21 | Lỗi 4xx ở endpoint chưa gán nhóm (422/405 `/api/audit-logs`, 404/422 `/api/catalog/sync`, `/api/dashboard`) ghi `action=system.error`, `action_group=System`, `actionText` "Yêu cầu thất bại"; 04 mục 11 chỉ cho `INTERNAL` (5xx) vào System, nên lọc nhóm System lẫn lỗi 4xx (25 dòng, 0 dòng 5xx). `stock.error` cũng có actionText chung "Yêu cầu thất bại" | backend-dev | FIX-026 (test ở T-510) | Đóng |
+| BUG-042 | Minor | Web | T-510 / TC-UC23-7 (W10) | Ô "Tồn mới" ở W10: sau khi bấm Lưu khi để trống rồi gõ `7` (và blur), thông báo "Vui lòng nhập tồn mới." và viền đỏ vẫn còn dù giá trị hợp lệ và khối "Thay đổi" đã hiện; chỉ là hiển thị, Lưu vẫn đúng (DB 10 -> 7). Ảnh docs/test-evidence/T510-W10-1280.png | web-dev | FIX-028 | Đóng (T-511, 2026-11-25) |
 
 ## Chi tiết
 <!-- Mẫu:
@@ -186,3 +194,23 @@ Retest T-315 (2026-11-24): BUG-008 Đóng (nút Khóa/Hạ quyền của SuperAd
 - BUG-033 Đóng: quick-create SP có ảnh (API trả ảnh 200) -> "Thêm vào giỏ ngay" -> giỏ hiện ảnh thật. Lưu ý: lần thử đầu ảnh chưa được đính (SP không có ảnh), không phải lỗi app.
 - BUG-034 Đóng: bật máy bay, mở giỏ -> nút "Cần kết nối mạng" vô hiệu. Đã tắt máy bay.
 - Dọn: xóa mềm SP test (id 50-53). Quan sát nhỏ (không lập bug): type_keys đôi khi mất/nhân ký tự đầu ở ô nhập, nhiều khả năng do công cụ MCP.
+
+## T-507 (2026-11-25, web + API GĐ5: UC-23, 27, 28)
+- BUG-035: W10 gõ `1.5` vào Tồn mới thành 15; DB: stock_movements `0 -> 15 "Thử cùng tồn"` của SP000052 (Adjust +15, người admin2), audit `stock.adjust` changes `stock_qty {old 0, new 15}`. Ảnh docs/test-evidence/T507-W10-1280-mo.png, T507-W10-1280-sau-luu.png.
+- BUG-036: docs/test-evidence/T507-W10-1280-mo.png, T507-W10-930.png so với canvas W10-dieu-chinh-ton.
+- BUG-037: docs/test-evidence/T507-W08-1280.png (sidebar phẳng).
+- BUG-038: docs/test-evidence/T507-W21-1366.png, T507-W21-1280-chi-tiet.png, T507-W21-930.png; so với 1920 px đủ 8 cột.
+- BUG-039: docs/test-evidence/T507-W21-930-chi-tiet.png.
+- BUG-040: docs/test-evidence/T507-W20-1280.png, T507-W20-930.png, T507-W21-1366.png so với canvas W20/W21.
+- BUG-041: `select action,action_group,http_status from audit_logs where action='system.error'`.
+- Dữ liệu test đã dọn: SP "T507 ..." (id 54-59) xóa mềm; danh mục/đơn vị test xóa mềm; nhân viên `t507nv` (id 7) đã chuyển sang cửa hàng B và khóa. Không xóa được (append-only/nghiệp vụ): dòng sổ tồn, audit_logs, hóa đơn HD20261125-0004 đến -0011 (bán SP test, trong đó -0005 đã hủy), tài khoản t507nv. Các hóa đơn còn lại vẫn Completed và đã trừ tồn SP test (đã xóa mềm).
+
+## T-510 (2026-11-25, test lại FIX-022..027)
+- BUG-035..041 đã Đóng: W10 không còn đổi `1.5` thành 15 (0 POST, số dòng stock_movements không đổi), khối "Thay đổi: -3 (10 -> 7)", lịch sử dạng bảng 5 cột, mã SP font mono; sidebar có nhóm Sản phẩm/Kho/Hệ thống; W21 đủ 8 cột ở 1366/1280, ẩn Nhóm+Nguồn ở 1024 và khi mở chi tiết, không tràn ngang; chi tiết `stock.adjust` hiện Mã SP, Lý do, Tồn kho 24 → 26; W20/W21 có breadcrumb, mô tả, preset thời gian; lỗi 4xx không còn vào nhóm System (0 dòng mới).
+- BUG-042 (Minor, mới): thông báo lỗi cũ không biến mất ở W10, xem bảng trên.
+- Quan sát nhỏ, chưa ghi bug: `POST /api/dashboard` (405) ghi `security.method_not_allowed` nhóm `Invoice`; 403 `STORE_NOT_SELECTED` ở `/api/invoices` ghi `security.error`/"Yêu cầu thất bại" (không phải System). Ảnh: docs/test-evidence/T510-W10-1280.png, T510-W10-1280-lich-su.png, T510-W10-930.png, T510-W20-1280.png, T510-W21-1366.png, T510-W21-1280.png, T510-W21-1280-chi-tiet.png, T510-W21-1024.png, T510-W21-930.png.
+
+## T-511 (2026-11-25, test lại FIX-028, FIX-029)
+- BUG-042 Đóng: W10 gõ `7` sau khi Lưu trống thì lỗi và viền đỏ mất ngay (không cần blur), hiện "Thay đổi: -93 (100 -> 7)"; xóa trống thì lỗi hiện lại; Lưu đúng 1 POST (DB 100 -> 7). Ảnh docs/test-evidence/FIX028-W10-1280.png, T511-W10-1280.png.
+- FIX-029 đạt: POST /api/dashboard 405 và PUT /api/audit-logs/1 405 ghi `security.method_not_allowed` nhóm `Security`; Admin chưa chọn cửa hàng GET /api/invoices và /api/stock-movements 403 `STORE_NOT_SELECTED` ghi `invoice.list` (Invoice) và `stock.list` (Stock), action_text "Xem danh sách hóa đơn thất bại"/"Xem sổ tồn thất bại"; Staff GET /api/audit-logs 403 `FORBIDDEN` nhóm `Security`. SQL: action_text = 'Yêu cầu thất bại' = 0, nhóm System < 500 = 0.
+- Không có bug mới. Dữ liệu test đã dọn: SP000001 tồn đã đưa về 100 bằng điều chỉnh (sổ tồn và nhật ký append-only nên giữ dòng #48, #49).

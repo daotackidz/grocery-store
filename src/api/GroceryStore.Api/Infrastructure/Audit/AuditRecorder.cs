@@ -25,7 +25,7 @@ public sealed class AuditAttribute(string action, AuditGroup group, string text)
 public static class AuditRecorder
 {
     private static readonly HashSet<string> SecurityCodes =
-        ["CROSS_STORE_ACCESS", "FORBIDDEN", "UNAUTHENTICATED", "TOKEN_VERSION_MISMATCH", "STORE_NOT_SELECTED", "STORE_INACTIVE"];
+        ["CROSS_STORE_ACCESS", "FORBIDDEN", "UNAUTHENTICATED", "TOKEN_VERSION_MISMATCH", "STORE_INACTIVE"];
     private static readonly HashSet<string> AuthCodes = ["AUTH_INVALID", "REFRESH_TOKEN_INVALID", "ACCOUNT_LOCKED"];
 
     public static void Record(HttpContext http, AuditEntry entry) =>
@@ -46,6 +46,7 @@ public static class AuditRecorder
         var group = SecurityCodes.Contains(code) ? AuditGroup.Security
             : AuthCodes.Contains(code) ? AuditGroup.Auth
             : code == "INTERNAL" ? AuditGroup.System
+            : attr is null && status == 405 ? AuditGroup.Security
             : attr?.Group ?? PathGroup(path);
         var (action, text) = code switch
         {
@@ -53,6 +54,8 @@ public static class AuditRecorder
             "FORBIDDEN" => ("security.forbidden", "Truy cập bị từ chối"),
             "UNAUTHENTICATED" or "TOKEN_VERSION_MISMATCH" => ("security.unauthenticated", "Yêu cầu chưa xác thực"),
             "INTERNAL" => (attr?.Action ?? "system.error", "Lỗi hệ thống"),
+            _ when endpoint is null && status == 404 => ("security.route_not_found", "Gọi đường dẫn không tồn tại"),
+            _ when attr is null && status == 405 => ("security.method_not_allowed", "Gọi phương thức không được hỗ trợ"),
             _ => (attr?.Action ?? $"{group.ToString().ToLowerInvariant()}.error", $"{attr?.Text ?? "Yêu cầu"} thất bại"),
         };
         var message = status >= 500
@@ -109,9 +112,12 @@ public static class AuditRecorder
         if (p.StartsWith("/api/admin")) return AuditGroup.Store;
         if (p.StartsWith("/api/invoices")) return AuditGroup.Invoice;
         if (p.StartsWith("/api/stock-movements")) return AuditGroup.Stock;
+        if (p.StartsWith("/api/dashboard")) return AuditGroup.Invoice;
+        if (p.StartsWith("/api/catalog")) return AuditGroup.Catalog;
         if (p.StartsWith("/api/products") || p.StartsWith("/api/categories") || p.StartsWith("/api/units") || p.StartsWith("/api/labels"))
             return AuditGroup.Catalog;
-        return AuditGroup.System;
+        // System chỉ dành cho 5xx; route lạ/405 không gắn endpoint xếp vào Security
+        return AuditGroup.Security;
     }
 }
 

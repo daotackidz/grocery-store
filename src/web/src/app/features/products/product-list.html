@@ -72,6 +72,9 @@
           </td>
           <td class="nw">
             <p-button icon="pi pi-pencil" [text]="true" severity="secondary" ariaLabel="Sửa" title="Sửa" [routerLink]="['/san-pham', p.id]" />
+            @if (showCost() && p.trackStock && p.approvalStatus !== 'Pending') {
+              <p-button icon="pi pi-sliders-v" [text]="true" severity="secondary" ariaLabel="Điều chỉnh tồn" title="Điều chỉnh tồn" (onClick)="adjusting.set(p)" />
+            }
             @if (!p.barcode && p.approvalStatus !== 'Pending') {
               <p-button icon="pi pi-print" [text]="true" severity="secondary" ariaLabel="In tem" title="In tem" (onClick)="printLabels([p.id])" />
             }
@@ -92,4 +95,5 @@
       </ng-template>
     </p-table>
   </div>
+  <app-stock-adjust-dialog [product]="adjusting()" (closed)="adjusting.set(null)" (saved)="onAdjusted()" />
 </div>

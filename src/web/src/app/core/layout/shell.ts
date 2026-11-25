@@ -13,19 +13,22 @@ interface MenuItem {
   exact?: boolean;
   adminOnly?: boolean;
   pending?: boolean;
+  group?: string;
 }
 
 // Chỉ liệt kê màn đã có; thêm mục mới khi các task sau hoàn thành
 const MENU: MenuItem[] = [
   { label: 'Tổng quan', icon: 'pi-home', link: '/', exact: true },
-  { label: 'Sản phẩm', icon: 'pi-box', link: '/san-pham' },
-  { label: 'Chờ duyệt', icon: 'pi-check-square', link: '/cho-duyet', adminOnly: true, pending: true },
-  { label: 'Danh mục', icon: 'pi-tags', link: '/danh-muc' },
-  { label: 'Đơn vị tính', icon: 'pi-sliders-h', link: '/don-vi-tinh' },
+  { label: 'Sản phẩm', icon: 'pi-box', link: '/san-pham', group: 'Sản phẩm' },
+  { label: 'Chờ duyệt', icon: 'pi-check-square', link: '/cho-duyet', adminOnly: true, pending: true, group: 'Sản phẩm' },
+  { label: 'Danh mục', icon: 'pi-tags', link: '/danh-muc', group: 'Sản phẩm' },
+  { label: 'Đơn vị tính', icon: 'pi-sliders-h', link: '/don-vi-tinh', group: 'Sản phẩm' },
   { label: 'Hóa đơn', icon: 'pi-receipt', link: '/hoa-don' },
   { label: 'Nhân viên', icon: 'pi-users', link: '/nhan-vien' },
-  { label: 'Cài đặt cửa hàng', icon: 'pi-cog', link: '/cai-dat', adminOnly: true },
-  { label: 'Cửa hàng', icon: 'pi-shop', link: '/cua-hang', superAdminOnly: true },
+  { label: 'Sổ tồn', icon: 'pi-warehouse', link: '/so-ton', adminOnly: true, group: 'Kho' },
+  { label: 'Nhật ký thao tác', icon: 'pi-history', link: '/nhat-ky', adminOnly: true, group: 'Hệ thống' },
+  { label: 'Cài đặt cửa hàng', icon: 'pi-cog', link: '/cai-dat', adminOnly: true, group: 'Hệ thống' },
+  { label: 'Cửa hàng', icon: 'pi-shop', link: '/cua-hang', superAdminOnly: true, group: 'Hệ thống' },
 ];
 
 @Component({
@@ -47,6 +50,17 @@ export class Shell {
   readonly user = this.auth.user;
   readonly canSwitch = computed(() => this.auth.stores().length > 1);
   readonly menu = computed(() => MENU.filter((m) => (!m.superAdminOnly || this.auth.isSuperAdmin()) && (!m.adminOnly || this.user()?.role !== 'Staff')));
+  /** Gom mục liền kề cùng nhóm; mục không có nhóm đứng riêng (title rỗng) */
+  readonly menuGroups = computed(() => {
+    const out: { title: string; items: MenuItem[] }[] = [];
+    for (const m of this.menu()) {
+      const last = out[out.length - 1];
+      if (m.group && last?.title === m.group) last.items.push(m);
+      else if (!m.group && last && !last.title) last.items.push(m);
+      else out.push({ title: m.group ?? '', items: [m] });
+    }
+    return out;
+  });
   readonly roleLabel = computed(() => (this.user()?.role === 'SuperAdmin' ? 'Siêu quản trị' : 'Quản trị viên'));
 
   constructor() {

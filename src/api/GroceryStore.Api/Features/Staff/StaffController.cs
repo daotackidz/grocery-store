@@ -29,6 +29,7 @@ public class StaffController(AppDbContext db, ICurrentUser currentUser, ICurrent
     }
 
     [HttpGet]
+    [Audit("staff.list", AuditGroup.Staff, "Xem danh sách nhân viên", OnSuccess = false)]
     public async Task<IActionResult> List(string? q, string? status, int page = 1, int pageSize = 20, CancellationToken ct = default)
     {
         if (page < 1) throw ApiException.Validation("page", "Trang phải từ 1.");

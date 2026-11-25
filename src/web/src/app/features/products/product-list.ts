@@ -13,11 +13,12 @@ import { TagModule } from 'primeng/tag';
 import { AuthService } from '../../core/auth.service';
 import { VndPipe } from '../../core/format';
 import { toList, toProblem } from '../../core/problem';
+import { StockAdjustDialog } from '../stock/stock-adjust-dialog';
 import { Paged, Product, stockStatus } from './product.models';
 
 @Component({
   selector: 'app-product-list',
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, SelectModule, TableModule, TagModule, VndPipe, ProductImage],
+  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, SelectModule, TableModule, TagModule, VndPipe, ProductImage, StockAdjustDialog],
   templateUrl: './product-list.html',
   styleUrl: './product-list.scss',
 })
@@ -48,6 +49,7 @@ export class ProductList {
     { label: 'Chờ duyệt', value: 'Pending' },
   ];
   approval = signal('all');
+  adjusting = signal<Product | null>(null);
 
   /** Thành tiền theo tem khi tra bằng mã tem cân (UC32-14) */
   scaleAmount = signal<number | null>(null);
@@ -113,6 +115,11 @@ export class ProductList {
         this.loadError.set(toProblem(e).detail ?? null);
       },
     });
+  }
+
+  onAdjusted(): void {
+    this.adjusting.set(null);
+    this.load();
   }
 
   retry(): void {

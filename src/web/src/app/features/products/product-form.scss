@@ -2,6 +2,9 @@
 .actions { grid-column: 1 / -1; }
 .qr { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .qr img { border: 1px solid var(--app-border); border-radius: 8px; padding: 8px; background: #fff; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--app-border); margin-bottom: 16px; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 16px; cursor: pointer; font: inherit; color: var(--app-text-muted); }
+.tabs button.active { color: var(--app-text); border-bottom-color: var(--app-primary, #D97757); font-weight: 600; }
 .muted { color: var(--app-text-muted); }
 p-message { display: block; margin-bottom: 12px; }
 :host ::ng-deep .p-inputnumber, :host ::ng-deep .p-inputnumber input { width: 100%; }

@@ -380,11 +380,36 @@ Quyền cả mục: cần cửa hàng đang chọn. GET: mọi vai trò. POST: A
 - Lỗi: 401; 403 `STORE_NOT_SELECTED` khi chưa chọn cửa hàng; 422 `errors.limit` ("Số dòng mỗi trang từ 1 đến 1000."), `errors.since` ("Mốc đồng bộ không hợp lệ."), `errors.cursor` ("Con trỏ phân trang không hợp lệ.").
 - Đo (Testcontainers): sync toàn bộ 20.019 SP, trang 1.000 SP: ~1,2 giây.
 
+### 10.14 Tồn kho, sổ tồn và nhật ký thao tác (UC-23, 27, 28; T-501..T-503)
+
+#### POST /api/products/{id}/stock-adjustments (UC-23, BR-20)
+- Quyền: Admin/SuperAdmin (Staff, kể cả cờ quản lý sản phẩm bật: 403 `FORBIDDEN`); cần cửa hàng đang chọn; cửa hàng ngưng: 403 `STORE_INACTIVE`.
+- Request: `{ "newQty": 10, "reason": "Kiểm kê" }`. `newQty` bắt buộc, số nguyên 0..999999; `reason` bắt buộc, bỏ khoảng trắng đầu/cuối, <= 300 ký tự.
+- Response 200: `{ movementId, productId, qtyBefore, qtyAfter, quantityDelta, reason, createdAt }`. Trong một transaction, khóa dòng sản phẩm (cùng cơ chế bán/hủy hóa đơn) rồi đặt `stockQty = newQty` và ghi 1 dòng sổ `Adjust` (`quantityDelta = newQty - qtyBefore`); bán song song xếp hàng nên chuỗi sổ luôn liên tục. Không đổi `version` của sản phẩm.
+- Lỗi: 404 (không có/đã xóa/Rejected/cửa hàng khác; audit `CROSS_STORE_ACCESS`); 422 `errors.newQty` ("Vui lòng nhập tồn mới.", "Tồn mới phải là số nguyên từ 0 đến 999999.", "Tồn không thay đổi." khi bằng tồn hiện tại, "Sản phẩm không theo dõi tồn nên không điều chỉnh được."), 422 `errors.reason`; 400 `BAD_REQUEST` nếu `newQty` không phải số nguyên (JSON sai kiểu); 401; 403. Lỗi thì không ghi sổ.
+- Audit: `stock.adjust` ("Điều chỉnh tồn", nhóm Stock), `entity` = `Product`, `changes` = `code`, `reason`, `stock_qty` dạng `{old,new}`.
+
+#### GET /api/stock-movements (UC-27)
+- Quyền: Admin/SuperAdmin (Staff: 403 `FORBIDDEN`); cần cửa hàng đang chọn, chỉ trả sổ của cửa hàng trong token. Thành công không ghi audit.
+- Query (đều tùy chọn): `productId`; `search` (tên không dấu/mã/barcode chứa chuỗi, kể cả sản phẩm đã xóa); `type` (`Initial|Sale|SaleCancel|Adjust`); `dateFrom`, `dateTo` (`yyyy-MM-dd`, theo ngày giờ VN, gồm cả hai đầu; không gửi `dateFrom` = 30 ngày gần nhất); `userId` (người thực hiện); `invoiceNo` (chứa chuỗi trong mã hóa đơn tham chiếu); `page` (mặc định 1), `pageSize` (mặc định 20, tối đa 100). Sắp xếp mới nhất trước (`createdAt`, `id` giảm dần).
+- Response 200: `{ items: [ { id, createdAt, productId, productCode, productName, productDeleted, movementType, quantityDelta, qtyBefore, qtyAfter, refType, refId, invoiceNo, reason, createdBy, createdByName } ], page, pageSize, totalItems, totalPages }`. `productDeleted` true = sản phẩm đã xóa mềm (client hiện nhãn "Đã xóa"); `invoiceNo` có khi `refType = "Invoice"` (null nếu không); `reason` là lý do điều chỉnh/hủy hóa đơn.
+- Lỗi: 422 (`page`, `pageSize`, `type` ngoài danh sách, `dateFrom`/`dateTo` sai định dạng, `dateTo` < `dateFrom`); 401; 403 (`FORBIDDEN` Staff, `STORE_NOT_SELECTED`).
+
+#### GET /api/audit-logs, GET /api/audit-logs/{id} (UC-28, BR-47..52)
+- Quyền: Admin/SuperAdmin; Staff: 403 `FORBIDDEN` (chính lần gọi được ghi audit nhóm Security). Không ghi audit khi thành công.
+- Phạm vi (BR-52, do server quyết định): Admin cần cửa hàng đang chọn (`STORE_NOT_SELECTED` nếu chưa) và chỉ thấy dòng có `storeId` = cửa hàng của token. SuperAdmin thấy dòng của cửa hàng đang chọn (nếu có), cộng dòng `storeId = null` và dòng nhóm `Security`/`System` mức `Warning`/`Error` của mọi cửa hàng; không cần chọn cửa hàng. Với dòng thuộc cửa hàng SuperAdmin không được gán (`user_stores`): `entityId`, `message`, `changes`, `path` trả null và `search` không khớp `entityId` của dòng đó. Dòng ngoài phạm vi: danh sách không có, chi tiết 404.
+- Query GET danh sách (tùy chọn): `from`, `to` (ISO 8601, gồm cả hai đầu; không gửi `from` = 24 giờ gần nhất); `username` (chứa chuỗi, không phân biệt hoa/thường, kể cả tên gõ sai khi đăng nhập); `group` (`Auth|Account|Staff|Store|Catalog|Invoice|Stock|Security|System`); `result` (`Success|Failure`); `level` (`Info|Warning|Error`); `source` (`Web|App`); `search` (chứa chuỗi trong `errorCode` hoặc `entityId`); `page`, `pageSize` (mặc định 20, tối đa 100). Sắp xếp mới nhất trước.
+- Response 200 danh sách: `{ items: [ { id, createdAt, userId, username, userRole, storeId, source, action, actionGroup, actionText, entityType, entityId, result, level, httpStatus, errorCode, message } ], page, pageSize, totalItems, totalPages }`.
+- Response 200 chi tiết: các trường trên cộng `ip`, `userAgent`, `changes` (object, vd `{"sale_price":{"old":5000,"new":6000}}`, hoặc null), `correlationId`, `httpMethod`, `path`, `durationMs`.
+- Lỗi: 422 (`page`, `pageSize`, `group`/`result`/`level`/`source` ngoài danh sách, `from`/`to` sai định dạng, `to` < `from`); 404 (chi tiết ngoài phạm vi); 401; 403.
+- `POST|PUT|PATCH|DELETE` trên `/api/audit-logs` và `/api/audit-logs/{id}` trả 405 `METHOD_NOT_ALLOWED` (kèm header `Allow: GET`); nhật ký không sửa/xóa qua API (BR-51).
+
 ## 11. Liên hệ với audit_logs (02 mục 8b)
 
 - `audit_logs.error_code` lưu đúng `code` ở mục 4; `http_status` lưu mã HTTP.
 - `level`: 4xx = `Warning`, 5xx (`INTERNAL`) = `Error`; thành công = `Info`.
 - `action_group`: `CROSS_STORE_ACCESS`, `FORBIDDEN`, `AUTH_INVALID`, `ACCOUNT_LOCKED` = `Security` (hoặc `Auth` cho đăng nhập); `INTERNAL` = `System`; các lỗi khác theo nhóm nghiệp vụ của endpoint.
+- Nhóm `System` chỉ dành cho 5xx (`INTERNAL`). Mọi GET đọc có tên thao tác để dòng lỗi 4xx ghi `<tên> thất bại`: `/api/audit-logs` (`audit.list` "Xem nhật ký thao tác", `audit.detail`, nhóm `Security`), `/api/stock-movements` (`stock.list` "Xem sổ tồn", `Stock`), `/api/catalog/sync` (`catalog.sync`, `Catalog`), `/api/dashboard` (`dashboard.view`, `Invoice`), `/api/invoices` (`invoice.list` "Xem danh sách hóa đơn", `invoice.detail`, `Invoice`), `/api/products` (`product.list`, `product.mine`, `product.detail`, `Catalog`), `/api/categories` (`catalog.category_list`), `/api/units` (`catalog.unit_list`), `/api/staff` (`staff.list`, `Staff`), cấu hình cân (`store.scale_view`, `Store`). 403 `STORE_NOT_SELECTED` ghi theo nhóm và tên thao tác của endpoint, không vào `Security`. Request 405 hoặc không khớp route (404) ghi nhóm `Security`, action `security.method_not_allowed` / `security.route_not_found`.
 
 ## Câu hỏi mở
 

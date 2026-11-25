@@ -1,6 +1,7 @@
 using GroceryStore.Api.Data;
 using GroceryStore.Api.Domain;
 using GroceryStore.Api.Infrastructure;
+using GroceryStore.Api.Infrastructure.Audit;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ public class DashboardController(AppDbContext db) : ControllerBase
     private const int LowStockThreshold = 5; // CH-16
 
     [HttpGet]
+    [Audit("dashboard.view", AuditGroup.Invoice, "Xem tổng quan", OnSuccess = false)]
     public async Task<IActionResult> Get(CancellationToken ct)
     {
         var today = (await db.Database.SqlQuery<DateOnly>($"select (now() at time zone 'Asia/Ho_Chi_Minh')::date as \"Value\"").ToListAsync(ct)).Single();

@@ -1,7 +1,9 @@
 using System.Globalization;
 using GroceryStore.Api.Data;
+using GroceryStore.Api.Domain;
 using GroceryStore.Api.Features.Products;
 using GroceryStore.Api.Infrastructure;
+using GroceryStore.Api.Infrastructure.Audit;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +23,7 @@ public class CatalogSyncController(AppDbContext db, ICurrentStore store) : Contr
     private const int Margin = 10;
 
     [HttpGet]
+    [Audit("catalog.sync", AuditGroup.Catalog, "Đồng bộ danh mục", OnSuccess = false)]
     public async Task<IActionResult> Sync(string? since, string? cursor, int limit = 500, CancellationToken ct = default)
     {
         if (limit is < 1 or > 1000) throw ApiException.Validation("limit", "Số dòng mỗi trang từ 1 đến 1000.");

@@ -28,6 +28,8 @@ export const routes: Routes = [
       { path: 'don-vi-tinh', data: { kind: 'units' }, loadComponent: () => import('./features/catalog/catalog-list').then((m) => m.CatalogList) },
       { path: 'hoa-don', loadComponent: () => import('./features/invoices/invoice-list').then((m) => m.InvoiceList) },
       { path: 'hoa-don/:id', loadComponent: () => import('./features/invoices/invoice-detail').then((m) => m.InvoiceDetail) },
+      { path: 'so-ton', canActivate: [adminGuard], loadComponent: () => import('./features/stock/stock-ledger').then((m) => m.StockLedger) },
+      { path: 'nhat-ky', canActivate: [adminGuard], loadComponent: () => import('./features/audit/audit-log').then((m) => m.AuditLog) },
       { path: 'cai-dat', canActivate: [adminGuard], loadComponent: () => import('./features/settings/scale-settings').then((m) => m.ScaleSettings) },
       { path: 'nhan-vien', loadComponent: () => import('./features/staff/staff').then((m) => m.Staff) },
       {

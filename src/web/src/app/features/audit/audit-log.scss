@@ -1,0 +1,40 @@
+.filters { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.date { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--app-text-muted); }
+.search { position: relative; flex: 1 1 180px; max-width: 260px; }
+.search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--app-text-muted); }
+.search input { width: 100%; padding-left: 36px; }
+.nw { white-space: nowrap; }
+.muted { color: var(--app-text-muted); }
+.clickable { cursor: pointer; }
+.layout { display: flex; gap: 16px; align-items: flex-start; }
+.main { flex: 1 1 0; min-width: 0; }
+.backdrop { display: none; }
+
+/* Dòng thất bại: nền đỏ nhạt + viền trái đỏ (Error) hoặc vàng (Warning) */
+:host ::ng-deep tr.fail > td { background: #fdf0ee; }
+:host ::ng-deep tr.fail > td:first-child { border-left: 4px solid #c62828; }
+:host ::ng-deep tr.fail.warn > td:first-child { border-left-color: #e0a100; }
+:host ::ng-deep tr.sel > td { box-shadow: inset 0 -2px 0 var(--app-primary, #D97757); }
+
+.detail { flex: 0 0 360px; width: 360px; border: 1px solid var(--app-border); border-radius: 8px; background: var(--app-surface, #fff); padding: 16px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 160px); overflow: auto; }
+.detail-head { display: flex; align-items: center; justify-content: space-between; }
+dl { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13px; }
+dt { color: var(--app-text-muted); }
+dd { margin: 0; }
+.wrap { overflow-wrap: anywhere; }
+.changes { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.changes li { padding: 4px 0; border-bottom: 1px solid var(--app-border); overflow-wrap: anywhere; }
+.desc { margin: 4px 0 0; color: var(--app-text-secondary); }
+:host ::ng-deep .clear-link, :host ::ng-deep .clear-link .p-button-icon { color: var(--app-link); }
+.obj { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:host ::ng-deep .p-datatable-tbody > tr > td, :host ::ng-deep .p-datatable-thead > tr > th { padding-left: 10px; padding-right: 10px; }
+
+/* >= 1280 px đủ 8 cột; 1024-1279 px hoặc khi mở ngăn chi tiết chỉ ẩn Nhóm và Nguồn */
+@media (max-width: 1279px) { :host ::ng-deep .hide-md { display: none; } }
+.layout.has-detail ::ng-deep .hide-md { display: none; }
+
+/* < 1024 px: ngăn chi tiết phủ lên trên bảng thay vì chia chỗ */
+@media (max-width: 1023px) {
+  .detail { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1100; width: min(400px, 100vw); max-height: none; border-radius: 0; border-width: 0 0 0 1px; box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18); }
+  .backdrop { display: block; position: fixed; inset: 0; z-index: 1090; background: rgba(0, 0, 0, 0.3); }
+}

@@ -36,6 +36,7 @@ public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUs
     private ProductDto Map(Row r) => ProductMapper.ToDto(r.P, r.CategoryName, r.UnitName, !IsStaff, r.CreatedByName);
 
     [HttpGet]
+    [Audit("product.list", AuditGroup.Catalog, "Xem danh sách sản phẩm", OnSuccess = false)]
     public async Task<IActionResult> List(string? search, long? categoryId, string? stock, string? sort, string? approvalStatus, int page = 1, int pageSize = 20, CancellationToken ct = default)
     {
         if (page < 1) throw ApiException.Validation("page", "Trang phải từ 1.");
@@ -80,6 +81,7 @@ public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUs
 
     /// <summary>Sản phẩm do chính người gọi tạo, gồm cả Rejected kèm lý do (BR-60, UC29-6); mới nhất trước.</summary>
     [HttpGet("mine")]
+    [Audit("product.mine", AuditGroup.Catalog, "Xem sản phẩm đã tạo", OnSuccess = false)]
     public async Task<IActionResult> Mine(int page = 1, int pageSize = 20, CancellationToken ct = default)
     {
         if (page < 1) throw ApiException.Validation("page", "Trang phải từ 1.");
@@ -139,6 +141,7 @@ public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUs
     }
 
     [HttpGet("{id:long}")]
+    [Audit("product.detail", AuditGroup.Catalog, "Xem chi tiết sản phẩm", OnSuccess = false)]
     public async Task<IActionResult> Get(long id, CancellationToken ct)
     {
         var row = await Rows().FirstOrDefaultAsync(r => r.P.Id == id, ct);

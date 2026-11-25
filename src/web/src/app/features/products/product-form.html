@@ -26,7 +26,17 @@
       <p-message severity="warn">{{ w.message }}</p-message>
     }
 
-    <form class="cols" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (isEdit && isAdmin() && product()) {
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [attr.aria-selected]="tab() === 'info'" [class.active]="tab() === 'info'" (click)="tab.set('info')">Thông tin</button>
+        <button type="button" role="tab" [attr.aria-selected]="tab() === 'history'" [class.active]="tab() === 'history'" (click)="tab.set('history')">Lịch sử tồn</button>
+      </div>
+    }
+    @if (tab() === 'history' && product(); as hp) {
+      <app-stock-ledger [productId]="hp.id" />
+    }
+
+    <form class="cols" [hidden]="tab() === 'history'" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <section class="card stack">
         <h2>Thông tin</h2>
         @if (product(); as p) {
@@ -75,8 +85,8 @@
           }
           <app-field [label]="isEdit ? 'Tồn kho' : 'Tồn ban đầu'" for="pstock" [error]="err('stockQty')"
                      [hint]="isEdit && !stockEditable() ? 'Tồn chỉ đổi qua điều chỉnh tồn hoặc khi bán hàng.' : ''">
-            <p-inputnumber inputId="pstock" formControlName="stockQty" placeholder="VD: 100" locale="vi-VN" [min]="0" [maxFractionDigits]="0"
-                           [disabled]="!stockEditable() && isEdit" [readonly]="!stockEditable() && isEdit" />
+            <input pInputText type="number" id="pstock" formControlName="stockQty" placeholder="VD: 100" min="0" max="999999" step="1" inputmode="numeric"
+                   [readonly]="!stockEditable() && isEdit" />
           </app-field>
         </section>
 

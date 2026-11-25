@@ -15,6 +15,7 @@ namespace GroceryStore.Api.Features.Catalog;
 public class UnitsController(AppDbContext db, ICurrentStore store, ICurrentUser user, AuditContext audit) : ControllerBase
 {
     [HttpGet]
+    [Audit("catalog.unit_list", AuditGroup.Catalog, "Xem đơn vị tính", OnSuccess = false)]
     public async Task<IActionResult> List(CancellationToken ct)
     {
         var counts = await db.Products.GroupBy(p => p.UnitId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);

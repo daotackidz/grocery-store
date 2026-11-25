@@ -63,6 +63,18 @@ public class InvoiceQueryTests(PostgresFixture pg) : ApiTestBase(pg)
     }
 
     [Fact]
+    public async Task Search_escapes_like_wildcards()
+    {
+        var p = await NewProduct("Lọc Esc");
+        var id = await Sell("nv1", (p, 1));
+        var admin = await TokenForStoreAsync("admin", "TH01");
+        var no = await Scalar<string>("select invoice_no from invoices where id = @i", ("i", id));
+        Assert.Equal(1, (await Json(await Get($"/api/invoices?search={no[^4..]}", admin))).GetProperty("totalItems").GetInt32());
+        foreach (var s in new[] { "%25", "_", "%5C" })
+            Assert.Equal(0, (await Json(await Get($"/api/invoices?search={s}", admin))).GetProperty("totalItems").GetInt32());
+    }
+
+    [Fact]
     public async Task Cancelled_by_name_and_status_counts()
     {
         var p = await NewProduct("Tên người hủy");
