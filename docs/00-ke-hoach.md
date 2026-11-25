@@ -73,10 +73,20 @@ Thứ tự giao task theo đúng quy trình: API danh mục/đơn vị (T-301) �
 | M0 | GĐ0 xong (3 dự án build pass) | Xong (2026-11-23): app debug cài và chạy được trên Android emulator, emulator gọi được API /health |
 | M1 | Chủ dự án duyệt 02 và 03 + thiết kế màn hình | Xong (2026-11-23). GĐ1 đã test xong: không có Blocker/Major; BUG-001, BUG-002 (Minor) đã đóng, chuyển thành yêu cầu responsive ở T-306, T-308 |
 | M2 | GĐ2 tester pass (đăng nhập, chọn cửa hàng, cách ly dữ liệu, audit) | Xong (2026-11-24, T-221): BUG-003..007 đã đóng; còn BUG-008 (Minor) giao ở FIX-006 |
-| M3 | GĐ4 pass end-to-end Android | Chưa: còn BUG-020, BUG-021 (Major, luồng ưu tiên) giao ở FIX-017, FIX-018, test lại ở T-441 |
-| M3b | GĐ4b nhóm (1) quét + nhập SP pass (T-438) | Chưa |
-| M3c | GĐ4b đủ (duyệt, ảnh, tem cân, offline) pass (T-439, T-440) | Chưa |
-| M4 | GĐ6: 0 Blocker/Major, bản build đóng gói | Chưa |
+| M3 | GĐ4 pass end-to-end Android | Xong: BUG-020, BUG-021 Đóng (FIX-017, FIX-018) |
+| M3b | GĐ4b nhóm (1) quét + nhập SP pass (T-438) | Xong |
+| M3c | GĐ4b đủ (duyệt, ảnh, tem cân, offline) pass (T-439, T-440) | Xong (BUG-029..034 Minor, đã Đóng) |
+| M4 | GĐ6: 0 Blocker/Major, bản build đóng gói | Xong (2026-11-25, T-606): BUG-001..044 đều Đóng; T-602 (API publish, 286/286 test), T-603 (web prod), T-604 (APK release) Xong. iOS (T-508, T-509, T-605) Hoãn vì cần macOS. **MVP phát hành trên web + API + Android.** |
+
+### 6a. Tồn đọng sau MVP (ghi nhận ở T-606, chưa chia task)
+| # | Việc | Agent đề xuất |
+|---|---|---|
+| 1 | Bundle web initial 668 kB > budget warning 500 kB: lazy-load route/PrimeNG, rà import | web-dev |
+| 2 | APK release mặc định `10.0.2.2:5080` (chỉ emulator); máy thật phải build `--dart-define=API_URL=...`. Cần chốt URL máy chủ thật và cách phát hành | mobile-dev (chờ chủ dự án chốt hạ tầng, Q-14) |
+| 3 | 3 warning build API: CS8604 `AuditRecorder.cs:21`, `ProductApprovalController.cs:143`; CS0618 `ProductImageController.cs:139` | backend-dev |
+| 4 | Chưa test được: camera/rung/đèn pin trên máy thật, offline thực tế, ảnh HEIC, UC28-12/14 (mock 500), UC01 giao diện (DB rỗng), BR-52 với SuperAdmin chưa gán cửa hàng | tester (cần máy Android thật, DB rỗng riêng) |
+| 5 | Một số GET (`/api/admin/stores`, `/api/me`, tải ảnh) chưa có tên thao tác audit; mã `STORE_INACTIVE` còn trong `SecurityCodes` (rà còn dùng không) | backend-dev |
+| 6 | iOS: T-508, T-509, T-605 | mobile-dev, tester (khi có macOS) |
 
 Backend của mỗi nhóm chạy trước; web và mobile cùng nhóm chạy song song sau khi backend nhóm đó xong.
 
@@ -121,3 +131,4 @@ Backend của mỗi nhóm chạy trước; web và mobile cùng nhóm chạy son
   - [ ] Q-17 (pm): BR-04b (12 số ↔ 13 số đầu `0`) có áp cho kiểm trùng barcode khi tạo/gắn không? **Đang chọn:** có. API kiểm trùng theo cả hai dạng trước khi lưu và báo 409 "Mã vạch đã được dùng cho sản phẩm X" như BR-07; unique ở DB vẫn chỉ trên chuỗi nguyên văn (không đổi 02).
 - GĐ5 sửa lỗi (2026-11-25, sau T-507): BUG-035..041 giao ở FIX-022..FIX-026, thêm FIX-027 (ILike thiếu escape ở tìm hóa đơn), test lại ở T-510. BUG-038: pm chốt W21 đủ 8 cột từ 1280 px, W08 giữ cách ẩn cột của BUG-031 (lý do ở FIX-024). Các điểm backend-dev tự chọn ở 04 mục 10.14 (Staff không điều chỉnh tồn; `newQty` 0..999999, không cho đặt tồn âm; "Tồn không thay đổi" là lỗi 422; SuperAdmin xem dòng của cửa hàng không được gán nhưng ẩn `entityId`/`changes`/`message`/`path`) đã đối chiếu, khớp ma trận quyền 01 mục 2, UC23-2, BR-52, CH-31: không cần chủ dự án quyết.
 - GĐ5 vòng 2 (2026-11-25, sau T-510): BUG-035..041 Đóng. BUG-042 (Minor, W10) giao FIX-028 (web-dev). Hai quan sát audit của tester (405 `/api/dashboard` ghi nhóm `Invoice`; 403 `STORE_NOT_SELECTED` ghi `security.error`/"Yêu cầu thất bại") pm quyết làm ngay ở FIX-029 (backend-dev) vì trái 04 mục 11 đã chốt ở FIX-026, sửa ở tầng chung, rẻ hơn để tới hồi quy T-601. Test lại ở T-511.
+- GĐ6 (2026-11-25, sau T-601): BUG-043 (sổ tồn, `created_at` gán trước khóa dòng) giao FIX-030, BUG-044 (đăng nhập sai của Staff gắn `store_id`, trái BR-52/UC28-2) giao FIX-031, cả hai backend-dev, test lại ở T-607. T-602 (build API) chờ FIX-030, FIX-031; T-603, T-604 chạy ngay. T-606 chờ thêm T-607. Không cần chủ dự án quyết.

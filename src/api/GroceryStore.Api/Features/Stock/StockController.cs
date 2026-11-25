@@ -43,7 +43,7 @@ public class StockController(AppDbContext db, ICurrentStore store, ICurrentUser 
         var movement = new StockMovement
         {
             ProductId = id, MovementType = MovementType.Adjust, QuantityDelta = newQty - row.StockQty, QtyBefore = row.StockQty, QtyAfter = newQty,
-            Reason = reason, CreatedBy = user.UserId!.Value,
+            Reason = reason, CreatedBy = user.UserId!.Value, CreatedAt = DateTime.UtcNow, // sau khi đã khóa dòng (BUG-043)
         };
         db.StockMovements.Add(movement);
         await db.SaveChangesAsync(ct);

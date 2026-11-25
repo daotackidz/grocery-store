@@ -193,7 +193,7 @@ public class AuditTests(PostgresFixture pg) : ApiTestBase(pg)
 
         var staff = NewCorrelationId();
         await Post("/api/auth/login", new { username = "nv1", password = "Sai@12345" }, correlationId: staff);
-        Assert.Equal(await StoreIdAsync("TH01"), (await SingleRowAsync(staff))["store_id"]);
+        Assert.Null((await SingleRowAsync(staff))["store_id"]); // BR-52: kể cả Staff có thật
 
         var admin = NewCorrelationId();
         await Post("/api/auth/login", new { username = "admin", password = "Sai@12345" }, correlationId: admin);

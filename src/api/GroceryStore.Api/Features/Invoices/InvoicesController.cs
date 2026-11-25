@@ -119,7 +119,7 @@ public class InvoicesController(AppDbContext db, ICurrentStore store, ICurrentUs
                 db.StockMovements.Add(new StockMovement
                 {
                     ProductId = id, MovementType = MovementType.Sale, QuantityDelta = -qty, QtyBefore = after + qty, QtyAfter = after,
-                    RefType = "Invoice", RefId = invoice.Id, CreatedBy = user.UserId!.Value,
+                    RefType = "Invoice", RefId = invoice.Id, CreatedBy = user.UserId!.Value, CreatedAt = DateTime.UtcNow,
                 });
             }
             await db.SaveChangesAsync(ct);
@@ -268,7 +268,7 @@ public class InvoicesController(AppDbContext db, ICurrentStore store, ICurrentUs
             db.StockMovements.Add(new StockMovement
             {
                 ProductId = s.ProductId, MovementType = MovementType.SaleCancel, QuantityDelta = s.Qty, QtyBefore = after - s.Qty, QtyAfter = after,
-                RefType = "Invoice", RefId = id, Reason = reason, CreatedBy = user.UserId!.Value,
+                RefType = "Invoice", RefId = id, Reason = reason, CreatedBy = user.UserId!.Value, CreatedAt = DateTime.UtcNow,
             });
         }
 

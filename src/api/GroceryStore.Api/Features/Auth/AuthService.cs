@@ -60,7 +60,7 @@ public class AuthService(AppDbContext db, TokenService tokens, IOptions<JwtOptio
 
         audit.UserId = user.Id;
         audit.Role = user.Role.ToString();
-        audit.SetStore(user.Role == UserRole.Staff ? user.StoreId : null);
+        audit.SetStore(null); // BR-52: lần đăng nhập sai không gắn cửa hàng; thành công thì Actor() gán lại
 
         var now = DateTime.UtcNow;
         if (user.LockoutUntil > now)

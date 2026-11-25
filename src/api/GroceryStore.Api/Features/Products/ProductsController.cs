@@ -196,7 +196,7 @@ public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUs
             {
                 db.StockMovements.Add(new StockMovement
                 {
-                    ProductId = product.Id, MovementType = MovementType.Initial, QuantityDelta = qty, QtyBefore = 0, QtyAfter = qty, CreatedBy = user.UserId!.Value,
+                    ProductId = product.Id, MovementType = MovementType.Initial, QuantityDelta = qty, QtyBefore = 0, QtyAfter = qty, CreatedBy = user.UserId!.Value, CreatedAt = DateTime.UtcNow,
                 });
                 await db.SaveChangesAsync(ct);
             }
@@ -332,7 +332,7 @@ public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUs
                 db.StockMovements.Add(new StockMovement
                 {
                     ProductId = id, MovementType = MovementType.Adjust, QuantityDelta = after - before, QtyBefore = before, QtyAfter = after,
-                    Reason = newTrack ? "Bật theo dõi tồn" : "Tắt theo dõi tồn", CreatedBy = user.UserId!.Value,
+                    Reason = newTrack ? "Bật theo dõi tồn" : "Tắt theo dõi tồn", CreatedBy = user.UserId!.Value, CreatedAt = DateTime.UtcNow,
                 });
             }
         }
