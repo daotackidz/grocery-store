@@ -1,0 +1,80 @@
+# Chạy: docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d
+# Bí mật chỉ nằm trong deploy/.env (không commit), mẫu ở deploy/.env.example.
+name: ${COMPOSE_PROJECT_NAME:-grocery}
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: grocery
+      POSTGRES_USER: grocery
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?đặt POSTGRES_PASSWORD trong deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grocery -d grocery"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  api:
+    image: ${API_IMAGE:-grocery-api:local}
+    build: ../src/api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=db;Port=5432;Database=grocery;Username=grocery;Password=${POSTGRES_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?đặt JWT_KEY (>= 32 ký tự) trong deploy/.env}
+      Database__Migrate: "true"
+      Seed__Dev: "false"
+      App__WebBaseUrl: ${WEB_BASE_URL:?đặt WEB_BASE_URL trong deploy/.env}
+      Storage__Azure__ConnectionString: ${AZURE_STORAGE_CONNECTION_STRING:-}
+      Storage__Azure__Container: ${AZURE_STORAGE_CONTAINER:-product-images}
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-http://:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${WEB_DIST_DIR:-../src/web/dist/web/browser}:/srv/web:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+  backup:
+    profiles: ["backup"]
+    build: ./backup
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: grocery
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: grocery
+      BACKUP_SAS_URL: ${BACKUP_SAS_URL:-}
+    volumes:
+      - backups:/backups
+    logging: *logging
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+  backups:

@@ -1,0 +1,82 @@
+name: deploy
+# Chạy khi đẩy tag v* hoặc bấm tay. Bí mật ứng dụng (JWT, DB, Azure) nằm trong /opt/grocery/deploy/.env trên VM, không qua Actions.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency: deploy-production
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      REMOTE_DIR: /opt/grocery
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tên image (chữ thường)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/grocery-api" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: src/api
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - name: Build web
+        working-directory: src/web
+        run: |
+          npm ci
+          npm run build -- --configuration production
+
+      - name: Cấu hình SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Đồng bộ cấu hình và web lên VM (không đụng .env)
+        run: |
+          SSH="ssh -i ~/.ssh/id_deploy"
+          T="${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}"
+          rsync -az --delete -e "$SSH" --exclude '.env' --exclude 'web/' deploy/ "$T:$REMOTE_DIR/deploy/"
+          rsync -az --delete -e "$SSH" src/web/dist/web/browser/ "$T:$REMOTE_DIR/deploy/web/"
+
+      - name: Cập nhật dịch vụ
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
+            "echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin && \
+             cd $REMOTE_DIR/deploy && \
+             export API_IMAGE=$IMAGE:${{ github.sha }} WEB_DIST_DIR=./web && \
+             docker compose -f docker-compose.prod.yml --env-file .env pull api && \
+             docker compose -f docker-compose.prod.yml --env-file .env up -d --build && \
+             docker image prune -f"
+
+      - name: Kiểm tra /health
+        run: |
+          for _ in $(seq 1 10); do
+            curl -fsS "${{ vars.HEALTH_URL || 'https://taphoavuive.duckdns.org/health' }}" && exit 0
+            sleep 6
+          done
+          exit 1

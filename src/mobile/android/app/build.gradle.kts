@@ -1,9 +1,19 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Khóa ký release: android/key.properties hoặc biến môi trường (CI). Không commit.
+val keyProps = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signProp(name: String, env: String): String? =
+    keyProps.getProperty(name) ?: System.getenv(env)
 
 android {
     namespace = "com.grocery.grocery_mobile"
@@ -20,22 +30,37 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.grocery.grocery_mobile"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        applicationId = "vn.grocerystore.app"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            val storePath = signProp("storeFile", "ANDROID_KEYSTORE_FILE")
+            if (storePath != null) {
+                storeFile = rootProject.file(storePath)
+                storePassword = signProp("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = signProp("keyAlias", "ANDROID_KEY_ALIAS")
+                keyPassword = signProp("keyPassword", "ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
+    }
+}
+
+// Chỉ chặn khi build release, tránh ký nhầm bằng khóa debug; debug không cần khóa.
+gradle.taskGraph.whenReady {
+    val releaseBuild = allTasks.any { it.name.contains("Release") && it.name.startsWith("assemble") || it.name.startsWith("bundle") && it.name.contains("Release") }
+    if (releaseBuild && android.signingConfigs.getByName("release").storeFile == null) {
+        throw GradleException("Thiếu khóa ký release: tạo android/key.properties hoặc đặt ANDROID_KEYSTORE_FILE (xem android/key.properties.example)")
     }
 }
 

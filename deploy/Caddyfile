@@ -1,0 +1,25 @@
+# SITE_ADDRESS: tên miền thật (vd ten.duckdns.org -> Caddy tự cấp HTTPS) hoặc http://:80 để chạy HTTP local.
+{$SITE_ADDRESS:http://:80} {
+	encode zstd gzip
+
+	@docs path /scalar /scalar/* /openapi /openapi/*
+	handle @docs {
+		respond 404
+	}
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle /health {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv/web
+		@index path / /index.html
+		header @index Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

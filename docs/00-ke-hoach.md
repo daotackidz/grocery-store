@@ -32,6 +32,7 @@ Nguồn: docs/01-nghiep-vu.md mục 9 và bốn mục "Trả lời của chủ d
 | web-dev | Angular | sonnet | |
 | mobile-dev | Flutter | sonnet | |
 | tester | Chrome, emulator, psql | sonnet | thao tác UI nhiều bước, dễ hiểu sai nếu dùng haiku |
+| devops | Docker, Caddy, CI/CD, backup, triển khai (GĐ10); sở hữu docs/06-trien-khai.md và `deploy/`, người đọc: pm, backend-dev, web-dev, mobile-dev, tester | theo .claude/agents/devops.md | không được `git push`; push/Release do chủ dự án |
 
 Muốn tiết kiệm hơn: đổi `pm` sang `sonnet`, hoặc `tester` sang `haiku` cho vòng test lại (retest) đơn giản.
 
@@ -55,6 +56,7 @@ Muốn tiết kiệm hơn: đổi `pm` sang `sonnet`, hoặc `tester` sang `haik
 | GĐ6 | Hồi quy, sửa lỗi, đóng gói (build web, API, APK) | tester, pm, dev | Không còn bug Blocker/Major |
 | GĐ7 | Hoàn thiện sau MVP (từ mục 6a, chỉ việc làm được trên Windows + Android emulator + Docker PostgreSQL): bundle web < 500 kB, 0 warning build API, tên thao tác audit còn thiếu, `STORE_INACTIVE` theo 04 mục 11, test trên DB rỗng riêng, hồi quy nhanh. Task T-701..T-705 | web-dev, backend-dev, tester | Verify T-701..T-705 pass; không có bug Blocker/Major mới |
 | GĐ8 | Ảnh sản phẩm trên Azure Blob (vòng 11): cột khóa blob + đánh dấu ổ đĩa/Azure; lớp lưu trữ theo interface (ổ đĩa, Azure); ghi/xóa blob cũ, chịu lỗi Azure; link SAS ~10 phút cho chi tiết, danh sách, lookup, catalog sync; web/app dùng SAS, lấy link mới khi hết hạn, giảm lượt đọc; app offline "Không có ảnh". Dev và test dùng Azurite, không cần khóa thật. Task T-801..T-810 (T-810 Hoãn chờ chủ dự án). **Chờ chủ dự án duyệt trước khi giao** | db, designer, backend-dev, web-dev, mobile-dev, tester | UC31-12..19 và hồi quy UC31-1..11 pass trên Azurite và chế độ ổ đĩa (T-809); không commit khóa |
+| GĐ10 | Triển khai thật theo docs/06 (phương án A: Oracle VM + DuckDNS + Caddy): Dockerfile API arm64, compose prod + Caddyfile, web prod, ký APK, backup → Azure, GitHub Actions, lên VM + HTTPS, hồi quy production, phát hành APK v1.0. Task D-01, D-02, D-04..D-10. Push/Secrets/Release do chủ dự án | devops, web-dev, mobile-dev, tester | D-01..D-10 pass; `https://<tên>.duckdns.org` chạy, APK thật dùng được |
 
 ### Quy trình nghiệp vụ GĐ3 (thứ tự thực tế ở một cửa hàng)
 Mọi bước diễn ra trong cửa hàng đang chọn; dữ liệu của cửa hàng khác không thấy và không tham chiếu được.
@@ -83,6 +85,8 @@ Thứ tự giao task theo đúng quy trình: API danh mục/đơn vị (T-301) �
 | M5 | GĐ7 xong: T-701..T-705 pass | Chưa (T-701..T-705 Xong 2026-11-26; còn FIX-032 + T-706 cho BUG-045) |
 | M6 | GĐ8 xong trên Azurite: T-801..T-809 pass, không Blocker/Major mở | Chưa (T-801..T-808 Xong; T-809 xong phần API + web, phần app chuyển T-810; còn FIX-036, FIX-037 + T-811) |
 | M6b | Ảnh chạy trên Azure thật: T-810 pass (gồm phần app của T-809) | Đạt (T-810 Xong 2026-11-26; BUG-047, BUG-048 Minor sửa ở FIX-036, test ở T-811) |
+| M7a | GĐ10 local: D-01, D-02, D-04, D-05, D-06 pass trên máy local | Chưa |
+| M7 | GĐ10 production: D-08, D-09 pass trên `https://<tên>.duckdns.org`; APK v1.0 phát hành (D-10) | Chưa (chờ chủ dự án: VM Oracle, tên DuckDNS Q-D7, push + Secrets, Release) |
 
 ### 6a. Tồn đọng sau MVP (ghi nhận ở T-606; 2026-11-26 đã chia vào GĐ7: #1 → T-701, #3 → T-702, #5 → T-703, #4 phần DB rỗng/mock → T-704; #2, #6 và phần #4 cần máy thật nằm ở mục "Hoãn" của GĐ7 trong tasks.md)
 | # | Việc | Agent đề xuất |

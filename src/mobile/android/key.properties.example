@@ -1,0 +1,9 @@
+# Sao chép thành key.properties (đã gitignore) rồi điền giá trị thật.
+# Tạo keystore (chạy 1 lần, sao lưu tệp + mật khẩu ở 2 nơi an toàn, mất là không cập nhật được app):
+#   keytool -genkeypair -v -keystore upload-keystore.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+# Đặt upload-keystore.jks cạnh tệp này (android/). Không commit.
+# CI có thể thay bằng biến môi trường: ANDROID_KEYSTORE_FILE, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+storeFile=upload-keystore.jks
+storePassword=
+keyAlias=upload
+keyPassword=

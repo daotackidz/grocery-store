@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+**/*.user
+**/appsettings.Development.json
+**/.env
+GroceryStore.Api.Tests/

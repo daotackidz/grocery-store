@@ -42,7 +42,7 @@ class _GroceryAppState extends ConsumerState<GroceryApp>
     // Giữ bộ điều khiển danh mục offline sống suốt phiên làm việc.
     ref.watch(catalogProvider.select((_) => 0));
     return MaterialApp.router(
-      title: 'Cửa hàng tạp hóa',
+      title: 'Tạp Hoá VV',
       theme: buildAppTheme(),
       themeMode: ThemeMode.light,
       routerConfig: ref.watch(routerProvider),
