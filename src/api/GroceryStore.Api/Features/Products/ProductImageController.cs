@@ -38,6 +38,7 @@ public class ProductImageController(AppDbContext db, ICurrentStore store, AuditC
     }
 
     [HttpGet]
+    [Audit("product.image.view", AuditGroup.Catalog, "Tải ảnh sản phẩm", OnSuccess = false)]
     public async Task<IActionResult> Download(long id, string? size, CancellationToken ct)
     {
         if (size is not (null or "full" or "thumb")) throw ApiException.Validation("size", "Kích thước ảnh phải là thumb hoặc full.");
@@ -136,7 +137,8 @@ public class ProductImageController(AppDbContext db, ICurrentStore store, AuditC
         canvas.Translate(result.Width / 2f, result.Height / 2f);
         canvas.RotateDegrees(turn);
         canvas.Translate(-source.Width / 2f, -source.Height / 2f);
-        canvas.DrawBitmap(source, 0, 0);
+        using var image = SKImage.FromBitmap(source);
+        canvas.DrawImage(image, 0, 0, new SKSamplingOptions());
         return result;
     }
 

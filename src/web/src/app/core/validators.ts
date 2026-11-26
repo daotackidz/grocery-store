@@ -19,3 +19,12 @@ export function matchPasswords(pw: string, confirm: string): ValidatorFn {
     return null;
   };
 }
+
+/** UC01-5, UC25-2: 2-10 ký tự A-Z, 0-9; không tự chuẩn hóa, sai thì báo lỗi */
+export function storeCodeRule(c: AbstractControl): ValidationErrors | null {
+  const v = (c.value ?? '') as string;
+  if (!v) return null;
+  return /^[A-Z0-9]{2,10}$/.test(v)
+    ? null
+    : { pattern: { message: 'Mã cửa hàng gồm 2-10 ký tự chữ hoa A-Z hoặc số 0-9, không dấu cách hay ký tự đặc biệt.' } };
+}

@@ -16,6 +16,7 @@ public record MeResponse(UserDto User, long? CurrentStoreId, long? LastStoreId, 
 public class StoreContextController(AppDbContext db, AuthService auth, ICurrentUser currentUser, ICurrentStore currentStore) : ControllerBase
 {
     [HttpGet("/api/me")]
+    [Audit("auth.me", AuditGroup.Auth, "Xem thông tin phiên", OnSuccess = false)]
     public async Task<IActionResult> Me(CancellationToken ct)
     {
         var user = await db.Users.AsNoTracking().FirstAsync(u => u.Id == currentUser.UserId, ct);

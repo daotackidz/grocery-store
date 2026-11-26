@@ -44,4 +44,41 @@ public class StoreInactiveWriteTests(PostgresFixture pg) : ApiTestBase(pg)
         Assert.Equal(HttpStatusCode.OK, (await Post($"/api/admin/stores/{b}/deactivate", null, token)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Post($"/api/admin/stores/{b}/activate", null, token)).StatusCode);
     }
+
+    [Fact]
+    public async Task Store_inactive_rows_follow_endpoint_group_not_security()
+    {
+        var root = await TokenAsync("root", null);
+        var b = await StoreIdAsync("TH02");
+        Assert.Equal(HttpStatusCode.OK, (await Post($"/api/admin/stores/{b}/deactivate", null, root)).StatusCode);
+        try
+        {
+            var staff = await TokenForStoreAsync("nvb1", "TH02");
+            await AssertRow(HttpMethod.Get, "/api/products", null, staff, "Catalog");
+
+            var adminB = (await Json(await Post("/api/auth/select-store", new { storeId = b }, (await LoginAsync("admin")).AccessToken)))
+                .GetProperty("accessToken").GetString()!;
+            await AssertRow(HttpMethod.Post, "/api/categories", new { name = "Mới" }, adminB, "Catalog");
+
+            var cid = NewCorrelationId();
+            var login = await Post("/api/auth/login", new { username = "nvb1", password = GroceryStore.Api.Data.DevSeeder.Password }, client: "App", correlationId: cid);
+            Assert.Equal(HttpStatusCode.Forbidden, login.StatusCode);
+            var row = Assert.Single(await AuditRowsAsync(cid));
+            Assert.Equal("STORE_INACTIVE", row["error_code"]);
+            Assert.Equal("Auth", row["action_group"]);
+        }
+        finally
+        {
+            await Post($"/api/admin/stores/{b}/activate", null, root);
+        }
+    }
+
+    private async Task AssertRow(HttpMethod method, string path, object? body, string token, string group)
+    {
+        var cid = NewCorrelationId();
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(method, path, body, token, correlationId: cid)).StatusCode);
+        var row = Assert.Single(await AuditRowsAsync(cid));
+        Assert.Equal("STORE_INACTIVE", row["error_code"]);
+        Assert.Equal(group, row["action_group"]);
+    }
 }

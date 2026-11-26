@@ -27,6 +27,7 @@ public class AdminController(AppDbContext db, ICurrentUser currentUser, AuditCon
         ToDto(s, await db.UserStores.CountAsync(us => us.StoreId == s.Id, ct));
 
     [HttpGet]
+    [Audit("store.list", AuditGroup.Store, "Xem danh sách cửa hàng", OnSuccess = false)]
     public async Task<IActionResult> List(CancellationToken ct)
     {
         var counts = await db.UserStores.GroupBy(us => us.StoreId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
@@ -101,6 +102,7 @@ public class AdminController(AppDbContext db, ICurrentUser currentUser, AuditCon
     }
 
     [HttpGet("{id:long}/admins")]
+    [Audit("store.admin_list", AuditGroup.Store, "Xem quản trị viên cửa hàng", OnSuccess = false)]
     public async Task<IActionResult> ListAdmins(long id, CancellationToken ct)
     {
         await FindStoreAsync(id, ct);

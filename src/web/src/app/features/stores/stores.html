@@ -47,7 +47,7 @@
     </app-field>
     <app-field label="Mã cửa hàng *" for="scode" [error]="err('storeCode')"
                [hint]="editing() ? 'Không sửa được sau khi lưu.' : '2-10 ký tự A-Z, 0-9. Không sửa được sau khi lưu.'">
-      <input pInputText id="scode" formControlName="storeCode" placeholder="VD: TH02" maxlength="10" (input)="upper()" />
+      <input pInputText id="scode" formControlName="storeCode" placeholder="VD: TH02" />
     </app-field>
     <div class="field">
       <label id="color-label">Màu nhận diện *</label>

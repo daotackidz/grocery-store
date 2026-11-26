@@ -78,4 +78,39 @@ public class AuditGroupTests(PostgresFixture pg) : ApiTestBase(pg)
         var row = Assert.Single(await AuditRowsAsync(cid));
         Assert.Equal("Security", row["action_group"]);
     }
+
+    [Fact]
+    public async Task Read_endpoints_added_in_t703_name_their_failure_rows()
+    {
+        var root = await TokenAsync("root", null);
+        var b = await StoreIdAsync("TH02");
+        var admin = await TokenForStoreAsync("admin", "TH01");
+        await AssertFailureRow(HttpMethod.Get, "/api/products/999999/image", HttpStatusCode.NotFound, admin);
+
+        Assert.Equal(HttpStatusCode.OK, (await Post($"/api/admin/stores/{b}/deactivate", null, root)).StatusCode);
+        try
+        {
+            var staff = await TokenForStoreAsync("nvb1", "TH02");
+            foreach (var (path, action) in new[]
+            {
+                ("/api/me", "auth.me"),
+                ("/api/admin/stores", "store.list"),
+                ($"/api/admin/stores/{b}/admins", "store.admin_list"),
+                ("/api/products/999999/image", "product.image.view"),
+            })
+            {
+                var cid = NewCorrelationId();
+                Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, path, null, staff, correlationId: cid)).StatusCode);
+                var row = Assert.Single(await AuditRowsAsync(cid));
+                Assert.Equal(action, row["action"]);
+                Assert.Equal("STORE_INACTIVE", row["error_code"]);
+                Assert.NotEqual("Yêu cầu thất bại", row["action_text"]);
+                Assert.NotEqual("System", row["action_group"]);
+            }
+        }
+        finally
+        {
+            await Post($"/api/admin/stores/{b}/activate", null, root);
+        }
+    }
 }

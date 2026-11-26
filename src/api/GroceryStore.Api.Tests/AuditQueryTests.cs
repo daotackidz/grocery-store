@@ -153,7 +153,7 @@ public class AuditQueryTests(PostgresFixture pg) : ApiTestBase(pg)
         Assert.Empty(Items(await List("?username=.user&search=version%conf", token)));
 
         var page = await List("?username=.user&pageSize=1", token);
-        Assert.Equal(1, Items(page).Count);
+        Assert.Single(Items(page));
         Assert.Equal(2, page.GetProperty("totalItems").GetInt32());
         Assert.Equal(2, page.GetProperty("totalPages").GetInt32());
     }

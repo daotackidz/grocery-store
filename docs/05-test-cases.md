@@ -444,7 +444,7 @@ Truy vấn kiểm trong DB (cột theo 02 mục 8b; đã chạy thử cú pháp 
 | TC-UC28-1 | W, DB | Admin sửa giá 5.000 -> 6.000, xem nhật ký | SP000001 | Success "Sửa sản phẩm", chi tiết giá 5.000 -> 6.000, người, giờ, nguồn Web |
 | TC-UC28-2 | W, API, DB | Đăng nhập sai mật khẩu `nv1`; SuperAdmin `root` và Admin thường xem | `nv1` sai | `root`: Failure, nhóm Đăng nhập, Warning, không gắn cửa hàng, tên đã gõ, IP, không có mật khẩu (grep chuỗi mật khẩu trong DB). Admin (kể cả admin của cửa hàng của `nv1`): không thấy |
 | TC-UC28-3 | W, API | Đăng nhập tên không tồn tại | `khongco` | `root` thấy Failure không gắn cửa hàng; `admin` không thấy |
-| TC-UC28-14 | API, W | Gây 500 khi lưu hóa đơn (mock/sự cố dev), lọc nhóm System | - | Error nhóm `System`; lọc System chỉ ra lỗi 5xx; chỉ SuperAdmin thấy mức hệ thống (BR-52) |
+| TC-UC28-14 | API, W | Gây 500 khi lưu hóa đơn (mock/sự cố dev), lọc nhóm System | - | Error nhóm `System`; lọc System chỉ ra lỗi 5xx; SuperAdmin thấy; Admin cùng cửa hàng thấy (dòng có `store_id`, BR-52); Admin cửa hàng khác không thấy |
 | TC-UC28-15 | W, DB | Tắt `track_stock` SP tồn 7; bật lại với tồn 4 | SP000001 | Sổ: `Adjust` -7 (7 -> 0, "Tắt theo dõi tồn"); bật lại `Adjust` +4 ("Bật theo dõi tồn"); SQL BR-20a vẫn đạt; hộp cảnh báo hiện trước khi lưu |
 | TC-UC28-4 | API, W | `nv1` gọi API cần Admin | - | Response 403; nhật ký Failure nhóm Bảo mật, người dùng `nv1`, hành động bị từ chối, mã lỗi 403 |
 | TC-UC28-5 | API, W | `nv1` (A) truy cập SP của B | ID SP B | 404; bản ghi Bảo mật Warning gắn cửa hàng A; `admin2` (A) và `root` thấy; Admin chỉ quản lý B không thấy |
@@ -454,7 +454,7 @@ Truy vấn kiểm trong DB (cột theo 02 mục 8b; đã chạy thử cú pháp 
 | TC-UC28-9 | W | Lọc Thất bại + khoảng thời gian; lọc người dùng, nhóm, mức, nguồn, từ khóa | - | Chỉ bản ghi khớp (đối chiếu SELECT); mặc định 24 giờ; phân trang; bấm dòng xem chi tiết |
 | TC-UC28-10 | API, DB | `nv1` gọi API nhật ký | - | 403; lần gọi này có bản ghi Failure |
 | TC-UC28-11 | W, API | `admin` chọn A xem nhật ký, đổi B | - | Mỗi cửa hàng chỉ thấy bản ghi của mình |
-| TC-UC28-12 | A, API | Làm lỗi ghi audit (đổi tên bảng `audit_logs` tạm trong DB test hoặc khóa bảng; cần xin PM/dev môi trường, không sửa code) rồi bán hàng | - | Bán hàng vẫn thành công; lỗi ghi vào log máy chủ. Khôi phục bảng sau test |
+| TC-UC28-12 | A, API | Làm lỗi ghi audit (đổi tên bảng `audit_logs` tạm trong DB test hoặc khóa bảng; cần xin PM/dev môi trường, không sửa code) rồi bán hàng | - | Bán hàng vẫn thành công; lỗi ghi vào log máy chủ. Dòng audit trong lúc lỗi bị mất là chấp nhận (BR-51). Khôi phục bảng sau test |
 | TC-UC28-13 | API, W, DB | Gọi PUT/PATCH/DELETE vào API nhật ký; tìm nút sửa/xóa trên UI; `update/delete` trực tiếp trong `begin; rollback;` | - | 405/403/404; không có nút; trigger append-only chặn |
 | TC-UC28-16 | DB | Grep nội dung `audit_logs` tìm mật khẩu, token, liên kết đặt lại, giá nhập trong bản ghi Staff-visible (BR-50) | - | Không có |
 | TC-UC28-17 | W | Mở W21 ở 930 px, 1280 px, 1366 px và 1920 px, đối chiếu canvas W21 (cột, nút "Chỉ xem lỗi", ngăn chi tiết, nền dòng lỗi) | - | Đủ cột Thời điểm, Người dùng, Nhóm, Hành động, Đối tượng, Kết quả, Mức, Nguồn từ 1280 px (bảng cuộn ngang hoặc ẩn bớt cột chỉ khi < 1024 px, T-506); ngăn chi tiết phủ khi < 1024 px |
@@ -630,3 +630,27 @@ Tên cột thật theo docs/02-thiet-ke-db.md; tester chỉnh truy vấn khi ch�
 ### Test lại T-607 (2026-11-25, API + DB)
 - BUG-043 (FIX-030): 28 lệnh bán (nv1, nv2) + 12 điều chỉnh (admin2) song song cùng SP2; SQL 1, 2, 5 = 0 dòng; SQL 3 và 4 giới hạn `id > 125` = 0 dòng (dòng cũ 74/75 là dữ liệu trước fix, không xét). Pass, bug Đóng.
 - BUG-044 (FIX-031): đăng nhập sai nv1, nvb1, khongco, admin: mọi dòng `auth.login` Failure mới `store_id` null; admin2 lọc `username=nv1&result=Failure` không có dòng mới; root thấy. Pass, bug Đóng.
+
+## Kết quả chạy T-705 (2026-11-26, hồi quy nhanh sau T-701..T-703; API :5080, web :4200 dev server, app Pixel_7 nv2, DB docker exec psql)
+- Pass: mở và F5 từng route Admin (/, /san-pham, /san-pham/them, /cho-duyet, /danh-muc, /don-vi-tinh, /hoa-don, /nhan-vien, /so-ton, /nhat-ky, /cai-dat) và SuperAdmin (thêm /cua-hang): tiêu đề đúng, không lỗi tải chunk, console không error. W09 thêm SP có barcode `T705BAR0001` (SP000084): toast "Đã tạo sản phẩm" hiện; W08 Xóa: hộp xác nhận hiện đúng nội dung, Xóa -> toast "Đã xóa sản phẩm" (ảnh docs/test-evidence/T705-W09-toast.png, T705-W08-confirm.png).
+- Pass (app nv2): Nhập mã barcode `8934563138164` -> thẻ A07 Mì gói 4.500 đ -> giỏ -> Thanh toán Tiền mặt 20.000 -> HD20261126-0001, thừa 15.500; mã lạ `T705UNK0002` -> "Tạo sản phẩm mới" -> SP000085 "Đã gửi chủ cửa hàng duyệt" (DB Pending, store 1).
+- Pass (API + W21): audit mới: `store.admin_list` "Xem quản trị viên cửa hàng thất bại" (404), `product.image.view` "Tải ảnh sản phẩm thất bại" (404), `auth.me` "Xem thông tin phiên thất bại" (403 STORE_INACTIVE); GET /api/admin/stores bằng Admin trả 403 FORBIDDEN và ghi nhóm Security `security.forbidden` (đúng 04, bị chặn ở tầng quyền nên không mang action `store.list`). W21 lọc nhóm "Cửa hàng" thấy các dòng mới (ảnh T705-W21-nhom-cua-hang.png).
+- Pass (cửa hàng ngưng, root deactivate cửa hàng 2 rồi activate lại): Staff nvb1 GET /api/products, /api/me, ảnh SP, đăng nhập -> 403 STORE_INACTIVE (nhóm Catalog/Auth/Catalog/Auth, không Security); Admin GET /api/products 200, POST /api/categories 403 STORE_INACTIVE (Catalog). Sau activate Staff gọi lại 200.
+- SQL trên `grocery` (id > 1032): `Yêu cầu thất bại` / System < 500 / STORE_INACTIVE+Security = 0 dòng. Số `users` trước/sau = 10.
+- Giới hạn: web 4200 đang chạy bản dev (HMR) nên `@defer` tải sớm; lazy-load thật được kiểm trên bản production ở T-704 (4201): toast, hộp xác nhận, route F5 không lỗi console.
+- Dọn dữ liệu: SP000084/SP000085 xóa mềm; SP000002 tồn 199 -> 200 bằng điều chỉnh (sổ append-only giữ dòng); hóa đơn HD20261126-0001 giữ lại; cửa hàng 2 đã kích hoạt lại. App đang đăng nhập nv2 (trước đó nv1), API 5080, web 4200 vẫn chạy.
+
+## Kết quả chạy T-704 (2026-11-26, DB rỗng `grocery_t7`, API Release publish :5081 qua `Seed__Dev=false`, web `ng serve --configuration production` :4201 proxy 5081; mọi SQL xác nhận `current_database() = grocery_t7`)
+- Pass: TC-UC01-1 (DB rỗng -> /thiet-lap, cả /dang-nhap cũng chuyển về đó); UC01-2 (đủ hợp lệ -> tổng quan TH01; 1 user SuperAdmin, 1 store TH01, đã gán; ảnh T704-UC01-2-tong-quan.png); UC01-3a/3b (chữ, số)/3c/3d (`abc@`, `abc`) báo lỗi tiếng Việt, 0 user (ảnh T704-UC01-3c-mat-khau-khong-khop.png); UC01-5a; UC01-5b với `T`, `TH01234567X`, rỗng; UC01-4a (POST /api/auth/setup -> 403 FORBIDDEN, vẫn 1 SuperAdmin); UC01-4b (đăng xuất rồi mở /thiet-lap -> /dang-nhap).
+- Fail: UC01-5b với `th01` và `TH-1`: ô tự chuẩn hóa thành `TH01`/`TH1` và tạo được cửa hàng, không báo lỗi (BUG-045 Minor).
+- Pass BR-52 (SuperAdmin chưa gán cửa hàng 2): root tạo cửa hàng TH02 + Admin adminb, adminb ghi (tạo danh mục) và bị 403 ở /api/admin/stores. root (chỉ gán TH01) xem W21/API: thấy dòng Security Warning của adminb (id 13) nhưng `entityId`, `message`, `path`, `changes` = null; không thấy dòng Catalog/Auth/Account thành công hay Warning của cửa hàng 2 (GET /api/audit-logs/12 -> 404); adminb thấy đủ dòng cửa hàng 2 kèm message (ảnh T704-W21-superadmin-chua-gan.png).
+- Pass TC-UC28-12 (đổi tên `audit_logs` tạm): POST /api/invoices 201 HD20261126-0001, tồn 10 -> 8, stock_movements 2 dòng; log máy chủ có `Không ghi được 1 dòng audit ... 42P01`; khôi phục tên bảng; dòng audit trong thời gian lỗi bị mất (đúng thiết kế best-effort).
+- Pass TC-UC28-14 (đổi tên `invoice_items` tạm): POST /api/invoices 500 `INTERNAL`; DB không có hóa đơn mới, tồn giữ 8; audit `invoice.create` nhóm System, Error, HTTP 500; lọc System: root thấy 1 dòng, adminb (cửa hàng 2) không. Ghi chú: Admin của cùng cửa hàng (adminc, TH01) cũng thấy dòng System này vì dòng có `store_id`; test case ghi "chỉ SuperAdmin", xin BA/PM chốt (xem bugs.md). Ảnh T704-W21-UC28-14-system-500.png.
+- Bản production: toast/hộp xác nhận (Xóa SP) hoạt động, console không error/warn.
+- Dọn: dừng API 5081 và web 4201 do tester mở, DROP DATABASE `grocery_t7`; `select count(*) from users` trên `grocery` = 10 trước và sau; API 5080 và web 4200 vẫn chạy.
+
+## Kết quả chạy T-706 (2026-11-26, test lại BUG-045 sau FIX-032)
+- Pass TC-UC01-5b (W01, DB rỗng `grocery_t7`, web 4201 proxy 5081): `th01`, `TH-1`, `T`, `TH01234567X`, rỗng đều báo lỗi tiếng Việt, ô giữ nguyên chuỗi gõ, 0 POST. Ảnh T706-W01-th01.png.
+- Pass TC-UC25-2 (W17, web 4200): cùng 5 giá trị, lỗi dưới ô, ô giữ nguyên, 0 POST, console không error. Ảnh T706-W17-th01.png, T706-W17-rong.png.
+- Pass API POST /api/admin/stores (root): 5 giá trị trên đều 422 `VALIDATION_FAILED` (`errors.storeCode`); `select count(*) from stores` = 3 trước và sau.
+- BUG-045 Đóng. Dọn: dừng API 5081, web 4201, DROP `grocery_t7`; API 5080, web 4200 vẫn chạy.

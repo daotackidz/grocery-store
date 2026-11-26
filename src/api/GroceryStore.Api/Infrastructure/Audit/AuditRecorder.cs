@@ -25,11 +25,13 @@ public sealed class AuditAttribute(string action, AuditGroup group, string text)
 public static class AuditRecorder
 {
     private static readonly HashSet<string> SecurityCodes =
-        ["CROSS_STORE_ACCESS", "FORBIDDEN", "UNAUTHENTICATED", "TOKEN_VERSION_MISMATCH", "STORE_INACTIVE"];
+        ["CROSS_STORE_ACCESS", "FORBIDDEN", "UNAUTHENTICATED", "TOKEN_VERSION_MISMATCH"];
     private static readonly HashSet<string> AuthCodes = ["AUTH_INVALID", "REFRESH_TOKEN_INVALID", "ACCOUNT_LOCKED"];
 
-    public static void Record(HttpContext http, AuditEntry entry) =>
-        http.RequestServices.GetRequiredService<IAuditWriter>().Write(entry);
+    public static void Record(HttpContext http, AuditEntry? entry)
+    {
+        if (entry is not null) http.RequestServices.GetRequiredService<IAuditWriter>().Write(entry);
+    }
 
     public static AuditEntry? Success(HttpContext http, AuditAttribute attr) =>
         Build(http, attr.Action, attr.Group, attr.Text, AuditResult.Success, AuditLevel.Info, null, null);

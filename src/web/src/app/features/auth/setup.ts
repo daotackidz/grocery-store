@@ -7,7 +7,7 @@ import { MessageModule } from 'primeng/message';
 import { PasswordModule } from 'primeng/password';
 import { AuthService } from '../../core/auth.service';
 import { applyFieldErrors, fieldError, toProblem } from '../../core/problem';
-import { matchPasswords, passwordRule } from '../../core/validators';
+import { matchPasswords, passwordRule, storeCodeRule } from '../../core/validators';
 import { Field } from '../../shared/field';
 
 @Component({
@@ -25,7 +25,7 @@ import { Field } from '../../shared/field';
         </app-field>
         <app-field label="Mã cửa hàng *" for="storeCode" [error]="err('storeCode')"
                    hint="2-10 ký tự A-Z, 0-9. Không sửa được sau khi lưu.">
-          <input pInputText id="storeCode" formControlName="storeCode" placeholder="VD: TH01" maxlength="10" (input)="upper()" />
+          <input pInputText id="storeCode" formControlName="storeCode" placeholder="VD: TH01" />
         </app-field>
         <div class="group-title">Tài khoản SuperAdmin</div>
         <app-field label="Họ tên *" for="fullName" [error]="err('fullName')">
@@ -57,7 +57,7 @@ export class Setup {
   form = this.fb.nonNullable.group(
     {
       storeName: ['', Validators.required],
-      storeCode: ['', [Validators.required, Validators.pattern(/^[A-Z0-9]{2,10}$/)]],
+      storeCode: ['', [Validators.required, storeCodeRule]],
       fullName: ['', Validators.required],
       username: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
@@ -76,11 +76,6 @@ export class Setup {
       next: (s) => !s.needsSetup && void this.router.navigate(['/dang-nhap']),
       error: () => undefined,
     });
-  }
-
-  upper(): void {
-    const c = this.form.controls.storeCode;
-    c.setValue(c.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), { emitEvent: false });
   }
 
   submit(): void {

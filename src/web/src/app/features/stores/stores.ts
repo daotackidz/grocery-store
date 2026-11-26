@@ -11,6 +11,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { STORE_COLORS } from '../../core/models';
 import { applyFieldErrors, fieldError, toList, toProblem } from '../../core/problem';
+import { storeCodeRule } from '../../core/validators';
 import { Field } from '../../shared/field';
 
 export interface AdminStore {
@@ -47,7 +48,7 @@ export class Stores {
 
   form = this.fb.nonNullable.group({
     name: ['', Validators.required],
-    storeCode: ['', [Validators.required, Validators.pattern(/^[A-Z0-9]{2,10}$/)]],
+    storeCode: ['', [Validators.required, storeCodeRule]],
     address: [''],
     phone: [''],
   });
@@ -81,11 +82,6 @@ export class Stores {
     else this.form.controls.storeCode.enable();
     this.color.set(s?.color ?? STORE_COLORS[0]);
     this.dialog.set(true);
-  }
-
-  upper(): void {
-    const c = this.form.controls.storeCode;
-    c.setValue(c.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), { emitEvent: false });
   }
 
   save(): void {

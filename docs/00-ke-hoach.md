@@ -52,6 +52,7 @@ Muốn tiết kiệm hơn: đổi `pm` sang `sonnet`, hoặc `tester` sang `haik
 | GĐ4b | Vòng 7-9, xếp theo ưu tiên: (1) quét + nhập SP: A04 vẽ lại 360 dp, đèn pin, phản hồi rung/âm 2 kiểu, Dán mã, Tải ảnh lên, tra UPC-A/EAN-13, tạo nhanh từ mã lạ, Gắn vào SP có sẵn, W09 "Lưu và thêm tiếp"; (2) duyệt SP; (3) ảnh SP; (4) tem cân; (5) tra giá offline; cuối cùng test. Task T-411..T-440 | 3 dev, db, tester | UC15-13..17, UC-19 (vòng 7-8), UC-20, 21 mở rộng, UC-29..32 pass trên web, API, Android |
 | GĐ5 | Điều chỉnh tồn, sổ tồn, màn nhật ký thao tác; iOS (Hoãn) | 3 dev, tester | UC-23, 27, 28 pass |
 | GĐ6 | Hồi quy, sửa lỗi, đóng gói (build web, API, APK) | tester, pm, dev | Không còn bug Blocker/Major |
+| GĐ7 | Hoàn thiện sau MVP (từ mục 6a, chỉ việc làm được trên Windows + Android emulator + Docker PostgreSQL): bundle web < 500 kB, 0 warning build API, tên thao tác audit còn thiếu, `STORE_INACTIVE` theo 04 mục 11, test trên DB rỗng riêng, hồi quy nhanh. Task T-701..T-705 | web-dev, backend-dev, tester | Verify T-701..T-705 pass; không có bug Blocker/Major mới |
 
 ### Quy trình nghiệp vụ GĐ3 (thứ tự thực tế ở một cửa hàng)
 Mọi bước diễn ra trong cửa hàng đang chọn; dữ liệu của cửa hàng khác không thấy và không tham chiếu được.
@@ -77,8 +78,9 @@ Thứ tự giao task theo đúng quy trình: API danh mục/đơn vị (T-301) �
 | M3b | GĐ4b nhóm (1) quét + nhập SP pass (T-438) | Xong |
 | M3c | GĐ4b đủ (duyệt, ảnh, tem cân, offline) pass (T-439, T-440) | Xong (BUG-029..034 Minor, đã Đóng) |
 | M4 | GĐ6: 0 Blocker/Major, bản build đóng gói | Xong (2026-11-25, T-606): BUG-001..044 đều Đóng; T-602 (API publish, 286/286 test), T-603 (web prod), T-604 (APK release) Xong. iOS (T-508, T-509, T-605) Hoãn vì cần macOS. **MVP phát hành trên web + API + Android.** |
+| M5 | GĐ7 xong: T-701..T-705 pass | Chưa (T-701..T-705 Xong 2026-11-26; còn FIX-032 + T-706 cho BUG-045) |
 
-### 6a. Tồn đọng sau MVP (ghi nhận ở T-606, chưa chia task)
+### 6a. Tồn đọng sau MVP (ghi nhận ở T-606; 2026-11-26 đã chia vào GĐ7: #1 → T-701, #3 → T-702, #5 → T-703, #4 phần DB rỗng/mock → T-704; #2, #6 và phần #4 cần máy thật nằm ở mục "Hoãn" của GĐ7 trong tasks.md)
 | # | Việc | Agent đề xuất |
 |---|---|---|
 | 1 | Bundle web initial 668 kB > budget warning 500 kB: lazy-load route/PrimeNG, rà import | web-dev |
@@ -132,3 +134,7 @@ Backend của mỗi nhóm chạy trước; web và mobile cùng nhóm chạy son
 - GĐ5 sửa lỗi (2026-11-25, sau T-507): BUG-035..041 giao ở FIX-022..FIX-026, thêm FIX-027 (ILike thiếu escape ở tìm hóa đơn), test lại ở T-510. BUG-038: pm chốt W21 đủ 8 cột từ 1280 px, W08 giữ cách ẩn cột của BUG-031 (lý do ở FIX-024). Các điểm backend-dev tự chọn ở 04 mục 10.14 (Staff không điều chỉnh tồn; `newQty` 0..999999, không cho đặt tồn âm; "Tồn không thay đổi" là lỗi 422; SuperAdmin xem dòng của cửa hàng không được gán nhưng ẩn `entityId`/`changes`/`message`/`path`) đã đối chiếu, khớp ma trận quyền 01 mục 2, UC23-2, BR-52, CH-31: không cần chủ dự án quyết.
 - GĐ5 vòng 2 (2026-11-25, sau T-510): BUG-035..041 Đóng. BUG-042 (Minor, W10) giao FIX-028 (web-dev). Hai quan sát audit của tester (405 `/api/dashboard` ghi nhóm `Invoice`; 403 `STORE_NOT_SELECTED` ghi `security.error`/"Yêu cầu thất bại") pm quyết làm ngay ở FIX-029 (backend-dev) vì trái 04 mục 11 đã chốt ở FIX-026, sửa ở tầng chung, rẻ hơn để tới hồi quy T-601. Test lại ở T-511.
 - GĐ6 (2026-11-25, sau T-601): BUG-043 (sổ tồn, `created_at` gán trước khóa dòng) giao FIX-030, BUG-044 (đăng nhập sai của Staff gắn `store_id`, trái BR-52/UC28-2) giao FIX-031, cả hai backend-dev, test lại ở T-607. T-602 (build API) chờ FIX-030, FIX-031; T-603, T-604 chạy ngay. T-606 chờ thêm T-607. Không cần chủ dự án quyết.
+- GĐ7 (2026-11-26, sau T-704/T-705), pm quyết theo 01, không cần chủ dự án quyết:
+  - BUG-045 là lỗi (không phải test case sai): UC01-5 và UC25-2 ghi rõ `store_code` có chữ thường/ký tự đặc biệt thì báo lỗi; tự bỏ `-` lặng lẽ tạo ra mã khác ý người nhập mà mã không sửa được sau khi lưu (BR-02). Cùng cách tự chuẩn hóa có ở cả W01 (`setup.ts`) và W17 (`stores.ts`). Giao FIX-032 (web-dev), test lại ở T-706.
+  - TC-UC28-14: giữ như 04 và 02. BR-52 câu đầu: Admin xem mọi bản ghi có `store_id` = cửa hàng đang chọn, gồm cả dòng `System`/`Security` của chính cửa hàng đó; vế "Admin thường không xem ... sự kiện bảo mật/lỗi hệ thống của toàn hệ thống" chỉ nói dòng không gắn cửa hàng hoặc của cửa hàng khác. Kỳ vọng đúng: SuperAdmin thấy, Admin cùng cửa hàng thấy, Admin cửa hàng khác không thấy. Tester sửa câu chữ TC-UC28-14 ở T-706.
+  - TC-UC28-12: đúng nghiệp vụ. BR-51 chỉ yêu cầu thao tác chính không hỏng và lỗi ghi nhật ký vào log máy chủ; không yêu cầu đệm/ghi bù, nên dòng audit trong lúc bảng lỗi bị mất là chấp nhận được (log máy chủ là dấu vết thay thế).
