@@ -398,7 +398,6 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     'DEBUG_IMAGE_UPLOAD_DELAY_MS',
   );
 
-
   // Chỉ xóa tệp do chính form này chọn/chụp, theo đúng XFile.path; nếu tệp nằm trong
   // thư mục con trực tiếp của cache/ (image_picker tạo cho ảnh thư viện) thì xóa luôn thư mục đó.
   static void _deleteFile(String? path) {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../features/offline/offline_state.dart';
+import '../features/products/product_image.dart' show ImageCache2;
 import 'api_client.dart';
 import 'models.dart';
 import 'token_store.dart';
@@ -69,6 +70,10 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> setSession(AuthSession s) async {
+    final prev = state.session;
+    if (prev?.store?.id != s.store?.id || prev?.user.id != s.user.id) {
+      ImageCache2.clear();
+    }
     await _tokens.save(s.accessToken, s.refreshToken);
     state = AuthState(restored: true, session: s);
     unawaited(saveOfflineSession(s));
@@ -76,6 +81,7 @@ class AuthNotifier extends Notifier<AuthState> {
 
   void expire(String notice) {
     if (state.session == null) return;
+    ImageCache2.clear();
     state = AuthState(restored: true, notice: notice);
   }
 
@@ -134,6 +140,7 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> logout() async {
     final refresh = await _tokens.readRefresh();
     final access = await _tokens.readAccess();
+    ImageCache2.clear();
     // Xóa phiên trước để không còn request nào (vd. /api/me) chạy với token đã thu hồi.
     state = const AuthState(restored: true);
     await _tokens.clear();

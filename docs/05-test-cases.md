@@ -715,3 +715,15 @@ Dọn: xóa ảnh qua API cho SP 5, 10..19, 98 (204) rồi xóa mềm SP 98; cò
 - Pass TC-UC25-2 (W17, web 4200): cùng 5 giá trị, lỗi dưới ô, ô giữ nguyên, 0 POST, console không error. Ảnh T706-W17-th01.png, T706-W17-rong.png.
 - Pass API POST /api/admin/stores (root): 5 giá trị trên đều 422 `VALIDATION_FAILED` (`errors.storeCode`); `select count(*) from stores` = 3 trước và sau.
 - BUG-045 Đóng. Dọn: dừng API 5081, web 4201, DROP `grocery_t7`; API 5080, web 4200 vẫn chạy.
+
+## Kết quả chạy T-902 (2026-11-26, app nv2 trên emulator, API 5080 Azure thật, bản T-901)
+Nguồn đếm: không có az/khóa Azure và không bắt được HTTPS của app, nên đo gián tiếp bằng byte nhận của `wlan0` (`/proc/net/dev` trong emulator) quanh mỗi lần tra mã; ảnh nhỏ blob khoảng 4 KB, JSON tra mã khoảng 1,6 KB. Đây là số xấp xỉ, không phải số GET blob chính xác.
+| Ca | Kết quả | Chi tiết |
+|---|---|---|
+| TC-UC31-21 | Pass (đo gián tiếp) | Khởi động sạch (force-stop). A1: SP000099 lần 1 nhận +23,9 KB (có tải ảnh, hiện ảnh). A2: cùng SP lần 2 trong phiên +1,6 KB (chỉ JSON, ảnh hiện, không tải lại blob). SP000100 lần 1 sau đăng nhập +5,3 KB (ảnh nhỏ) |
+| Thay ảnh | Pass | PUT ảnh mới (khóa blob guid mới) cho SP000099 khi app đang mở: tra lại hiện ảnh mới (bánh gấu nâu), +19 KB. Ảnh T902-replaced-image.png |
+| Đăng xuất | Pass | Đăng xuất rồi đăng nhập nv2 (không tắt tiến trình), tra lại SP000099 (từng đệm): +20 KB, tải lại ảnh, tức đệm đã xóa |
+| Offline | Pass | Tắt wifi/data: SP000100 hiện ô "Không có ảnh", không toast, wlan0 rx +0 B; bật mạng lại thì ảnh hiện. Ảnh T902-offline-no-image.png |
+| Thư mục dữ liệu app | Lưu ý | `find` ảnh trong thư mục dữ liệu ra 8 tệp, đều trong `cache/` của image_picker/scaled (`100.png`, `99.png`, `scaled_*.jpg`, thư mục uuid), có từ các buổi test cũ (đều trước 13:46 hôm nay); trước và sau phiên đo danh sách y hệt, 4 lượt tải ảnh không sinh thêm tệp. Không phải đệm ảnh tải về |
+| TC-UC31-22 (app) | Ước tính | Quét lần đầu mỗi SP 1 lượt GET blob (ảnh nhỏ ở thẻ), quét lại trong phiên 0. Với 500 lượt quét/ngày: cận trên 500 x 30 = 15.000 lượt/tháng nếu mọi lượt là SP chưa đệm; thực tế thấp hơn nhiều vì SP bán chạy lặp lại (đệm 200 SP theo khóa blob, mất khi tắt app/đăng xuất). Cộng web 3.000 xem TC-UC31-22 trên: dưới 20.000 nếu đa số lượt quét trùng SP, có thể vượt ở cận trên |
+Ghi chú: PUT ảnh đầu tiên trong phiên trả 503 một lần (khởi động nguội kho Azure), thử lại 200 sau 0,24 s; chưa tái hiện, không ghi bug. Đã dọn: xóa ảnh và xóa mềm 2 SP test (SP000099, SP000100) qua API.

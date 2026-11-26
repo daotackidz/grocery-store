@@ -7,27 +7,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/auth.dart';
 import '../offline/offline_state.dart';
 
-/// Đệm ảnh trong bộ nhớ theo URL; URL có `v=` đổi khi thay ảnh nên không bao giờ cũ.
-/// Chỉ dùng cho chế độ ổ đĩa (Q-19 a); link SAS của Azure không bao giờ qua đây.
+/// Đệm ảnh chỉ trong RAM (GĐ9), không ghi đĩa. Khóa: đường dẫn tương đối (ổ đĩa, có `v=`)
+/// hoặc URL blob bỏ query (Azure; query SAS đổi mỗi khung hạn). Xóa khi đăng xuất/đổi cửa hàng.
 class ImageCache2 {
   static const _max = 200;
   static final _map = <String, Uint8List>{};
+  static String keyOf(String url) =>
+      url.startsWith('http') ? url.split('?').first : url;
+
   static Uint8List? get(String url) {
-    final v = _map.remove(url);
-    if (v != null) _map[url] = v;
+    final k = keyOf(url);
+    final v = _map.remove(k);
+    if (v != null) _map[k] = v;
     return v;
   }
 
   static void put(String url, Uint8List b) {
-    _map[url] = b;
+    _map[keyOf(url)] = b;
     if (_map.length > _max) _map.remove(_map.keys.first);
   }
 
   static void clear() => _map.clear();
+  static int get length => _map.length;
 }
 
-/// Ô ảnh sản phẩm (03 mục 3.3). Link tuyệt đối (SAS, chế độ Azure) dùng thẳng với
-/// `Image.network` không đệm thêm; đường dẫn tương đối (ổ đĩa) tải qua Dio kèm token.
+/// Client trần (không Authorization) để tải blob qua link SAS; Azure từ chối header lạ.
+final blobClientProvider = Provider<Dio>((ref) => Dio());
+
+/// Ô ảnh sản phẩm (03 mục 3.3). Link tuyệt đối (SAS, chế độ Azure) tải bằng client trần,
+/// đường dẫn tương đối (ổ đĩa) tải qua Dio kèm token; cả hai đệm RAM theo khóa.
 class ProductImage extends ConsumerStatefulWidget {
   const ProductImage({
     super.key,
@@ -52,7 +60,6 @@ class _ProductImageState extends ConsumerState<ProductImage> {
   String? _url;
   bool _failed = false;
   bool _refreshed = false;
-  bool _handling = false;
 
   bool get _absolute => _url != null && _url!.startsWith('http');
   bool get _large => widget.size >= 120;
@@ -73,32 +80,38 @@ class _ProductImageState extends ConsumerState<ProductImage> {
       _bytes = null;
       _failed = widget.unavailable;
       _refreshed = false;
-      _handling = false;
       if (!ref.read(offlineProvider)) _load();
     }
   }
 
   Future<void> _load() async {
     final url = _url;
-    if (url == null || _absolute || _failed) return;
+    if (url == null || _failed) return;
     final cached = ImageCache2.get(url);
     if (cached != null) {
-      _bytes = cached;
+      if (mounted) setState(() => _bytes = cached);
       return;
     }
     try {
-      final res = await ref
-          .read(apiProvider)
-          .get<List<int>>(
-            url,
-            options: Options(responseType: ResponseType.bytes),
-          );
+      final client = _absolute
+          ? ref.read(blobClientProvider)
+          : ref.read(apiProvider);
+      final res = await client.get<List<int>>(
+        url,
+        options: Options(responseType: ResponseType.bytes),
+      );
       final b = Uint8List.fromList(res.data!);
       if (b.isEmpty) throw StateError('empty');
       ImageCache2.put(url, b);
       if (mounted && _url == url) setState(() => _bytes = b);
-    } catch (_) {
-      if (mounted && _url == url) setState(() => _failed = true);
+    } catch (e) {
+      if (!mounted || _url != url) return;
+      final status = e is DioException ? e.response?.statusCode : null;
+      if (_absolute && status != 404 && !_refreshed) {
+        _refreshLink();
+      } else {
+        setState(() => _failed = true);
+      }
     }
   }
 
@@ -123,7 +136,6 @@ class _ProductImageState extends ConsumerState<ProductImage> {
       setState(() {
         _url = next;
         _failed = false;
-        _handling = false;
       });
       _load();
     } catch (_) {
@@ -131,26 +143,11 @@ class _ProductImageState extends ConsumerState<ProductImage> {
     }
   }
 
-  void _onNetworkError(Object e) {
-    if (_handling) return;
-    _handling = true;
-    final status = e is NetworkImageLoadException ? e.statusCode : null;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (status == 404 || _refreshed) {
-        setState(() => _failed = true);
-      } else {
-        _refreshLink();
-      }
-    });
-  }
-
   Future<void> _retry() async {
     if (ref.read(offlineProvider)) return;
     setState(() {
       _failed = false;
       _refreshed = false;
-      _handling = false;
       _bytes = null;
     });
     if (widget.productId != null) {
@@ -168,7 +165,6 @@ class _ProductImageState extends ConsumerState<ProductImage> {
         setState(() {
           _failed = widget.unavailable;
           _refreshed = false;
-          _handling = false;
         });
         _load();
       }
@@ -180,19 +176,6 @@ class _ProductImageState extends ConsumerState<ProductImage> {
       child = _placeholder(cs, s, unavailable: false);
     } else if (_failed || offline) {
       child = _placeholder(cs, s, unavailable: true);
-    } else if (_absolute) {
-      child = Image.network(
-        _url!,
-        key: const Key('product_image'),
-        width: s,
-        height: s,
-        fit: BoxFit.cover,
-        loadingBuilder: (_, c, p) => p == null ? c : _skeleton(cs, s),
-        errorBuilder: (_, e, _) {
-          _onNetworkError(e);
-          return _skeleton(cs, s);
-        },
-      );
     } else if (_bytes != null) {
       child = Image.memory(
         _bytes!,
