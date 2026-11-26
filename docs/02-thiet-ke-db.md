@@ -296,7 +296,7 @@ Quyết định: ảnh KHÔNG vào DB (BR-69); mỗi sản phẩm tối đa 1 �
 - Đường dẫn lưu trong DB là TƯƠNG ĐỐI so với thư mục gốc, dùng dấu `/`, không chứa tên tệp người dùng: `{store_id}/{product_id}/{guid}.jpg` (chuẩn hóa, cạnh dài 1024 px) và `{store_id}/{product_id}/{guid}_t.jpg` (thumbnail 200 px). Cả hai luôn JPEG (server chuẩn hóa mọi PNG/WebP/HEIC-đã-đổi về JPEG chất lượng ~80%). `{guid}` mới sinh mỗi lần tải/thay ảnh nên URL/khóa đệm tự đổi (không cần cột version ảnh) và ghi tệp mới trước, đổi cột sau, xóa tệp cũ sau khi commit: lỗi giữa chừng chỉ để lại tệp mồ côi, không bao giờ để dòng DB trỏ tệp không tồn tại.
 - Phục vụ qua API có xác thực, không cho web server tĩnh: `GET /api/products/{id}/image?size=thumb|full` đọc `store_id` từ token, tìm sản phẩm theo global filter cửa hàng (khác cửa hàng -> 404, UC31-8), rồi `File(stream)`. Tên thư mục `{store_id}` trong đường dẫn chỉ để dễ dọn dẹp, KHÔNG được dùng để cấp quyền. API không bao giờ nhận đường dẫn từ client (chống path traversal): chỉ đọc `image_path` từ DB.
 - Tải ảnh là PATCH/PUT riêng sau khi lưu sản phẩm (BR-70): `update products set image_path=@p, image_thumb_path=@t, updated_at=now()`; KHÔNG tăng `version` (không phải thông tin sản phẩm cần chống ghi đè). Xóa ảnh = đặt cả hai cột null. Trigger `catalog_touch` bắt đổi `image_thumb_path` nên đồng bộ offline nhận được thumbnail mới (mục 3.5). Thay/xóa ghi audit `product.image.update|delete`, không ghi nội dung ảnh.
-- Sản phẩm xóa mềm/Rejected: giữ nguyên tệp và cột (khôi phục/đối chiếu); dọn tệp mồ côi và tệp của SP đã xóa quá 12 tháng là việc thủ công sau MVP. Môi trường thật có thể thay bằng S3/MinIO: cùng khóa `{store_id}/{product_id}/{guid}.jpg`, chỉ đổi lớp `IImageStorage`, DB không đổi.
+- Sản phẩm xóa mềm/Rejected: giữ nguyên tệp và cột (khôi phục/đối chiếu); dọn tệp mồ côi và tệp của SP đã xóa quá 12 tháng là việc thủ công sau MVP. Vòng 11: kho chính thức là Azure Blob Storage (BR-72), dev không có khóa Azure vẫn dùng ổ đĩa; hai nơi lưu dùng chung khóa `{store_id}/{product_id}/{guid}.jpg` qua lớp `IImageStorage`, DB thêm cột `image_storage` (mục 9c).
 
 ### 3.5 Đồng bộ gia tăng cho tra giá offline (UC-30, BR-65..68)
 Vấn đề: `updated_at` đổi cả khi chỉ trừ tồn (EF/SQL bán hàng), nên dùng làm mốc sẽ kéo lại hàng loạt sản phẩm sau mỗi lần bán. Giải pháp: cột riêng `catalog_updated_at`, chỉ đặt lại khi thay đổi một trường nằm trong danh mục offline (BR-65), bằng trigger `products_catalog_touch` (before update, `clock_timestamp()`): `name`, `sale_price`, `barcode`, `scale_code`, `unit_id`, `approval_status`, `is_deleted`, `image_thumb_path`. Bán hàng (chỉ đổi `stock_qty`), đổi giá nhập, đổi tồn, `version` không làm đổi mốc. Đổi tên đơn vị: trigger `units_touch_products` (after update of name trên `units`) đặt lại mốc cho các sản phẩm dùng đơn vị đó. Danh mục (category) không có trong gói offline nên không cần.
@@ -650,6 +650,35 @@ Review T-411 (2026-11-25): đối chiếu `20261125024054_AddApprovalScaleImageS
 - Chốt seed (đã sửa mục 7 theo `DevSeeder.cs`): dùng SP000004/05/06, không thêm SP000021..24. Ghi nhận: Rejected seed không có barcode, Pending không có barcode, lý do 'Sai giá'. DB dev hiện chưa được seed lại theo bản này (còn dữ liệu cũ).
 - Chỉ ghi nhận: tên ràng buộc do EF đặt như mục 9; DB dev có thêm partition `audit_logs_2026_11/12`, `2027_01` (hosted service đã tạo).
 
+## 9c. Vòng 11 - ảnh trên Azure Blob (T-801; BR-72, CH-41, CH-43, UC31-16..19)
+Quyết định: GIỮ hai cột `image_path`/`image_thumb_path` (kiểu không đổi) nhưng đổi nghĩa: là KHÓA blob khi `image_storage='Azure'`, hoặc đường dẫn tương đối ổ đĩa khi `'Disk'` (cùng định dạng chuỗi). Thêm đúng 1 cột đánh dấu nơi lưu. Không chuyển dữ liệu cũ (CH-43).
+
+DDL (một migration; bảng nhỏ nên không cần `CONCURRENTLY`):
+```sql
+alter table products add column image_storage varchar(10);
+update products set image_storage = 'Disk' where image_path is not null;   -- dòng cũ = ảnh ổ đĩa
+alter table products add constraint ck_products_image_storage check (
+  (image_storage in ('Disk','Azure') and image_path is not null)
+  or (image_storage is null and image_path is null));
+```
+- `image_storage` varchar(10) null, không default: null khi không có ảnh; `'Disk'`/`'Azure'` khi có. Dòng cũ có ảnh backfill `'Disk'` bằng câu `update` trên (không chạm `image_thumb_path` nên `catalog_touch` không đổi mốc). `ck_products_image` (path và thumb cùng null) giữ nguyên. Không cần index (không lọc theo cột này).
+- EF: `ImageStorage` string `HasMaxLength(10)`. Down: drop constraint rồi drop column.
+
+Khóa blob: container riêng tư (CH-41), tên cấu hình (gợi ý `product-images`); blob `{store_id}/{product_id}/{guid}.jpg` (chuẩn hóa) và `{store_id}/{product_id}/{guid}_t.jpg` (ảnh nhỏ), giống mẫu ổ đĩa ở 3.4. `{guid}` sinh mới mỗi lần tải (không đè; SAS/đệm tự đổi). `{store_id}` chỉ để dọn dẹp, không dùng cấp quyền. Luôn JPEG, ghi kèm `Content-Type: image/jpeg` và `Cache-Control`. API không nhận khóa từ client, chỉ đọc từ DB.
+
+Cách API xử lý (`active` = nơi lưu đang bật: `'Azure'` nếu có khóa Azure, ngược lại `'Disk'`):
+1. Có ảnh khi và chỉ khi `image_thumb_path is not null and image_storage = @active` (UC31-19). Dòng `image_storage <> active` coi như chưa có ảnh: GET ảnh 404, không cấp SAS, `has_image=false`.
+2. PUT ảnh: tải 2 blob mới (active) trước; trong transaction `select image_path, image_thumb_path, image_storage ... for update` (giá trị cũ) rồi `update products set image_path=@p, image_thumb_path=@t, image_storage=@active, updated_at=now()`; commit xong mới xóa 2 blob cũ (UC31-17). Nếu `image_storage` cũ <> active thì KHÔNG xóa gì (tệp ổ đĩa còn nguyên khi bật Azure). Lỗi DB: xóa 2 blob vừa tải (không mồ côi). Azure lỗi lúc tải: không chạy `update`, sản phẩm không đổi (UC31-16).
+3. DELETE ảnh: đặt cả 3 cột null; xóa blob cũ chỉ khi `image_storage` cũ = active (lỗi xóa blob chỉ ghi log).
+4. Service luôn ghi 3 cột trong cùng một lệnh (check chặn lệch null, không check được lệch giá trị).
+
+Ảnh hưởng tới chỗ đã có:
+- Trigger `catalog_touch` (3.5): không đổi. Mọi đường đổi nơi lưu đều kèm `{guid}` mới nên `image_thumb_path` đổi và mốc tự cập nhật. Bật Azure (đổi cấu hình) không sửa dòng nào nên mốc không đổi: app đã tải trước đó giữ tham chiếu ảnh ổ đĩa sẽ nhận 404 khi xem và hiện "Không có ảnh"; tải lại toàn bộ thì đúng. Chấp nhận, không chạm hàng loạt.
+- Truy vấn mục 8 chọn `image_thumb_path` (tra mã, danh sách, đồng bộ): thêm `image_storage` vào select, API quy về `has_image`/ảnh nhỏ theo quy tắc 1; gói đồng bộ offline chỉ gửi ảnh nhỏ khi `image_storage = @active`. WHERE không đổi nên index không đổi.
+- Sản phẩm xóa mềm/Rejected giữ nguyên blob và cột (dọn mồ côi vẫn thủ công).
+
+Chạy thử (2026-11-26, container grocery-db, 89 sản phẩm dev, transaction rồi ROLLBACK, đã kiểm cột không còn): DDL không lỗi; backfill dòng có ảnh giả thành `'Disk'`; đặt ảnh `'Azure'` được; đặt `image_path=null` khi còn `image_storage` bị `ck_products_image_storage` chặn; đặt cả ba null được.
+
 ## 10. Câu hỏi mở
 Đã chốt vòng 3: unique code/barcode chỉ trên sản phẩm chưa xóa; sổ tồn đầy đủ; số hóa đơn tự dài; `store_code`/`code` bất biến (trigger); audit log vào MVP. Còn lại:
 1. BA cần sửa 01: BR-07 (đổi sang chỉ chưa xóa).
@@ -662,5 +691,5 @@ Review T-411 (2026-11-25): đối chiếu `20261125024054_AddApprovalScaleImageS
 5. Audit giữ tối thiểu 12 tháng, MVP chưa tự xóa (CH-30); sổ tồn giữ vĩnh viễn.
 6. (vòng 8) Hàng cân chỉ lưu thành tiền trên dòng hóa đơn; chuỗi tem EAN-13 gốc không được lưu (không cần cho báo cáo). BA/PM xác nhận không cần truy vết tem (nếu cần: thêm `scale_barcode varchar(13)` vào `invoice_items`).
 7. (vòng 8) `scale_code` chỉ 5 chữ số đúng BR-53; nếu CH-37 sau này đổi độ dài PLU thì phải đổi check, varchar và unique cùng lúc (đã gom ở một chỗ).
-8. (vòng 8) Ảnh đặt ở đĩa cục bộ trong dev. PM/devops quyết nơi lưu ở môi trường thật (đĩa mount hay S3/MinIO) trước khi triển khai; DB không đổi.
+8. (vòng 8) Ảnh đặt ở đĩa cục bộ trong dev. Đã chốt vòng 11: môi trường thật dùng Azure Blob (BR-72), xem mục 9c.
 9. (vòng 8) Sản phẩm Rejected vẫn chiếm một số `code` trong bộ đếm (không tái sử dụng), nên Staff thấy lỗ hổng mã; chấp nhận được. BA xác nhận Admin có cần màn xem danh sách "Bị từ chối" (hiện chỉ truy vấn theo `created_by`/Admin lọc riêng, chưa có index riêng vì ít).

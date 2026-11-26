@@ -13,7 +13,7 @@ public class ScaleConfigTests(PostgresFixture pg) : ApiTestBase(pg)
 
     private async Task<(long Cat, long Unit)> Refs(string store) => (
         await Scalar<long>("select c.id from categories c join stores s on s.id = c.store_id where s.store_code = @s limit 1", ("s", store)),
-        await Scalar<long>("select u.id from units u join stores s on s.id = u.store_id where s.store_code = @s and u.name = 'kg'", ("s", store)));
+        await Scalar<long>("select u.id from units u join stores s on s.id = u.store_id where s.store_code = @s and u.name = 'Kg'", ("s", store)));
 
     private async Task<long> NewProduct(string token, string store, string name, int qty = 0)
     {

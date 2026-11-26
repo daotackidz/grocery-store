@@ -162,7 +162,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       ),
                       child: Row(
                         children: [
-                          ProductImage(url: l.thumbUrl),
+                          ProductImage(url: l.thumbUrl, productId: l.productId),
                           const SizedBox(width: AppSpacing.md),
                           Expanded(
                             child: Column(

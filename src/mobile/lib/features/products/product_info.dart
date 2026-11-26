@@ -94,7 +94,12 @@ class ProductInfo extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ProductImage(url: p.thumbUrl, size: 72),
+        ProductImage(
+          url: p.thumbUrl,
+          size: 72,
+          productId: p.id,
+          unavailable: p.imageUnavailable,
+        ),
         const SizedBox(width: AppSpacing.md),
         Expanded(child: info),
       ],

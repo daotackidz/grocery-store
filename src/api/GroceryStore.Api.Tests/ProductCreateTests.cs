@@ -20,7 +20,7 @@ public class ProductCreateTests(PostgresFixture pg) : ApiTestBase(pg)
 
     private async Task<object> Body(string store, string name = "Sản phẩm thử", decimal price = 10000, decimal? cost = null, string? barcode = null, int? qty = null, bool? track = null) => new
     {
-        name, categoryId = await CategoryId(store, "Đồ uống"), unitId = await UnitId(store, "chai"), salePrice = price, costPrice = cost, barcode, stockQty = qty, trackStock = track,
+        name, categoryId = await CategoryId(store, "Đồ uống"), unitId = await UnitId(store, "Chai"), salePrice = price, costPrice = cost, barcode, stockQty = qty, trackStock = track,
     };
 
     private async Task<HttpResponseMessage> Create(string token, string store = "TH01", string name = "Sản phẩm thử", decimal price = 10000, decimal? cost = null,
@@ -38,7 +38,7 @@ public class ProductCreateTests(PostgresFixture pg) : ApiTestBase(pg)
         var body = Product(await Json(created));
         Assert.Equal("SP000021", body.GetProperty("code").GetString()); // seed đã có 20 sản phẩm ở TH01
         Assert.Equal("Đồ uống", body.GetProperty("categoryName").GetString());
-        Assert.Equal("chai", body.GetProperty("unitName").GetString());
+        Assert.Equal("Chai", body.GetProperty("unitName").GetString());
         Assert.Equal(6000, body.GetProperty("costPrice").GetDecimal());
         Assert.Equal(10, body.GetProperty("stockQty").GetInt32());
         Assert.Equal(1, body.GetProperty("version").GetInt32());
@@ -95,7 +95,7 @@ public class ProductCreateTests(PostgresFixture pg) : ApiTestBase(pg)
     {
         var a = await AdminA();
         var cat = await CategoryId("TH01", "Đồ uống");
-        var unit = await UnitId("TH01", "chai");
+        var unit = await UnitId("TH01", "Chai");
         object Req(string? name = "Tên", long? c = null, long? u = null, decimal? price = 1000, decimal? cost = null, string? barcode = null, int? qty = null) =>
             new { name, categoryId = c ?? cat, unitId = u ?? unit, salePrice = price, costPrice = cost, barcode, stockQty = qty };
         foreach (var bad in new[]
@@ -123,10 +123,10 @@ public class ProductCreateTests(PostgresFixture pg) : ApiTestBase(pg)
         // TC-XS-04: tham chiếu danh mục/đơn vị của B từ token A -> 422, không tạo dòng, không tiêu mã.
         var before = await Scalar<long>("select count(*) from products");
         var counter = await Scalar<long>("select last_value from store_counters where counter_key = 'product_code' and store_id = (select id from stores where store_code = 'TH01')");
-        var crossCategory = await Post("/api/products", new { name = "Chéo", categoryId = await CategoryId("TH02", "Đồ uống"), unitId = await UnitId("TH01", "chai"), salePrice = 1000 }, a);
+        var crossCategory = await Post("/api/products", new { name = "Chéo", categoryId = await CategoryId("TH02", "Đồ uống"), unitId = await UnitId("TH01", "Chai"), salePrice = 1000 }, a);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, crossCategory.StatusCode);
         Assert.Contains("categoryId", (await Problem(crossCategory)).Errors!.Keys);
-        var crossUnit = await Post("/api/products", new { name = "Chéo", categoryId = await CategoryId("TH01", "Đồ uống"), unitId = await UnitId("TH02", "chai"), salePrice = 1000 }, a);
+        var crossUnit = await Post("/api/products", new { name = "Chéo", categoryId = await CategoryId("TH01", "Đồ uống"), unitId = await UnitId("TH02", "Chai"), salePrice = 1000 }, a);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, crossUnit.StatusCode);
         Assert.Equal(before, await Scalar<long>("select count(*) from products"));
         Assert.Equal(counter, await Scalar<long>("select last_value from store_counters where counter_key = 'product_code' and store_id = (select id from stores where store_code = 'TH01')"));
@@ -183,7 +183,7 @@ public class ProductCreateTests(PostgresFixture pg) : ApiTestBase(pg)
     public async Task Parallel_creates_in_three_stores_keep_codes_contiguous_without_gaps_even_with_failures_in_between()
     {
         var c = await CreateStoreAsync("TH09");
-        await Exec("insert into categories (store_id, name) values (@s, 'Đồ uống'); insert into units (store_id, name) values (@s, 'chai')", ("s", c.Id));
+        await Exec("insert into categories (store_id, name) values (@s, 'Đồ uống'); insert into units (store_id, name) values (@s, 'Chai')", ("s", c.Id));
         await CreateUserAsync("admin09", UserRole.Admin, null, DevSeeder.Password, UserStatus.Active, c.Id);
         var tokens = new Dictionary<string, string>
         {
@@ -198,7 +198,7 @@ public class ProductCreateTests(PostgresFixture pg) : ApiTestBase(pg)
             {
                 tasks.Add(Create(token, store, name: $"Song song {store} {i}", qty: 3));
                 if (i % 5 == 0)
-                    tasks.Add(Post("/api/products", new { name = "Lỗi FK", categoryId = foreignCategory[store], unitId = await UnitId(store, "chai"), salePrice = 1 }, token));
+                    tasks.Add(Post("/api/products", new { name = "Lỗi FK", categoryId = foreignCategory[store], unitId = await UnitId(store, "Chai"), salePrice = 1 }, token));
             }
         }
         var results = await Task.WhenAll(tasks);

@@ -35,7 +35,7 @@ public class ProductUpdateTests(PostgresFixture pg) : ApiTestBase(pg)
     private async Task<long> NewProduct(string token, string name, int qty, string store = "TH01", string? barcode = null)
     {
         var category = await Scalar<long>("select c.id from categories c join stores s on s.id = c.store_id where s.store_code = @s and c.name = 'Đồ uống'", ("s", store));
-        var unit = await Scalar<long>("select u.id from units u join stores s on s.id = u.store_id where s.store_code = @s and u.name = 'chai'", ("s", store));
+        var unit = await Scalar<long>("select u.id from units u join stores s on s.id = u.store_id where s.store_code = @s and u.name = 'Chai'", ("s", store));
         var response = await Post("/api/products", new { name, categoryId = category, unitId = unit, salePrice = 5000, costPrice = 3000, stockQty = qty, barcode }, token);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await Json(response)).GetProperty("product").GetProperty("id").GetInt64();

@@ -12,7 +12,7 @@ namespace GroceryStore.Api.Features.Products;
 [Authorize]
 [RequireStore]
 [Route("api/products")]
-public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUser user, AuditContext audit) : ControllerBase
+public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUser user, AuditContext audit, ImageLinks images) : ControllerBase
 {
     private const int LowStockThreshold = 5;
     private bool IsStaff => user.Role == "Staff";
@@ -33,7 +33,7 @@ public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUs
         from cu in cus.DefaultIfEmpty()
         select new Row { P = p, CategoryName = c.Name, UnitName = u.Name, CreatedByName = cu.FullName };
 
-    private ProductDto Map(Row r) => ProductMapper.ToDto(r.P, r.CategoryName, r.UnitName, !IsStaff, r.CreatedByName);
+    private ProductDto Map(Row r) => ProductMapper.ToDto(r.P, r.CategoryName, r.UnitName, !IsStaff, images.For(r.P), r.CreatedByName);
 
     [HttpGet]
     [Audit("product.list", AuditGroup.Catalog, "Xem danh sách sản phẩm", OnSuccess = false)]
@@ -96,8 +96,8 @@ public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUs
                     select new { P = p, Category = c.Name, Unit = u.Name, CreatedByName = cu.FullName };
         var total = await query.CountAsync(ct);
         var rows = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        var items = rows.Select(r => (object)new MyProductDto(r.P.Id, r.P.Code, r.P.Barcode, r.P.Name, r.P.CategoryId, r.Category, r.P.UnitId, r.Unit,
-            r.P.SalePrice, r.P.StockQty, r.P.TrackStock, r.P.Version, r.P.CreatedAt, r.P.UpdatedAt, r.P.ApprovalStatus.ToString(), r.P.RejectReason, r.CreatedByName, ProductMapper.ImageUrl(r.P), ProductMapper.ThumbUrl(r.P))).ToList();
+        var items = rows.Select(r => { var img = images.For(r.P); return (object)new MyProductDto(r.P.Id, r.P.Code, r.P.Barcode, r.P.Name, r.P.CategoryId, r.Category, r.P.UnitId, r.Unit,
+            r.P.SalePrice, r.P.StockQty, r.P.TrackStock, r.P.Version, r.P.CreatedAt, r.P.UpdatedAt, r.P.ApprovalStatus.ToString(), r.P.RejectReason, r.CreatedByName, img.ImageUrl, img.ThumbUrl, img.ImageExpiresAt, img.ImageUnavailable); }).ToList();
         return Ok(new ProductPage(items, page, pageSize, total, (int)Math.Ceiling(total / (double)pageSize)));
     }
 

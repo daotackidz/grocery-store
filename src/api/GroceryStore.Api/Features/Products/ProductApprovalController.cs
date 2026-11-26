@@ -55,7 +55,7 @@ public class ApproveBatchRequestValidator : AbstractValidator<ApproveBatchReques
 [Authorize(Roles = "Admin,SuperAdmin")]
 [RequireStore]
 [Route("api/products")]
-public class ProductApprovalController(AppDbContext db, ICurrentStore store, ICurrentUser user, AuditContext audit) : ControllerBase
+public class ProductApprovalController(AppDbContext db, ICurrentStore store, ICurrentUser user, AuditContext audit, ImageLinks images) : ControllerBase
 {
     private const string NotPending = "Sản phẩm không ở trạng thái chờ duyệt";
 
@@ -92,7 +92,7 @@ public class ProductApprovalController(AppDbContext db, ICurrentStore store, ICu
                          join c in db.Categories on p.CategoryId equals c.Id
                          join un in db.Units on p.UnitId equals un.Id
                          select new { P = p, Category = c.Name, Unit = un.Name }).FirstAsync(ct);
-        return Ok(ProductMapper.ToDto(row.P, row.Category, row.Unit, true));
+        return Ok(ProductMapper.ToDto(row.P, row.Category, row.Unit, true, images.For(row.P)));
     }
 
     [HttpPost("{id:long}/reject")]

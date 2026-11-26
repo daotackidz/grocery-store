@@ -111,7 +111,7 @@ public class LookupTests(PostgresFixture pg) : ApiTestBase(pg)
     {
         var a = await AdminA();
         var category = await Scalar<long>("select c.id from categories c where c.name = 'Đồ uống' and store_id = (select id from stores where store_code = 'TH01')");
-        var unit = await Scalar<long>("select u.id from units u where u.name = 'chai' and store_id = (select id from stores where store_code = 'TH01')");
+        var unit = await Scalar<long>("select u.id from units u where u.name = 'Chai' and store_id = (select id from stores where store_code = 'TH01')");
         Assert.Equal(HttpStatusCode.Created, (await Post("/api/products", new { name = "Sữa tươi", categoryId = category, unitId = unit, salePrice = 9000, barcode = "SUA123456" }, a)).StatusCode);
 
         async Task<List<string>> Names(string token, string search)

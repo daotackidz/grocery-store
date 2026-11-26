@@ -49,25 +49,25 @@ public static class DevSeeder
         var catB = new Category { StoreId = b.Id, Name = "Đồ uống" };
         db.Categories.AddRange(catA);
         db.Categories.Add(catB);
-        var units = new[] { a, b }.SelectMany(s => new[] { "chai", "gói", "lon", "kg" }.Select(n => new Unit { StoreId = s.Id, Name = n })).ToList();
+        var units = new[] { a, b }.SelectMany(s => new[] { "Chai", "Gói", "Lon", "Kg" }.Select(n => new Unit { StoreId = s.Id, Name = n })).ToList();
         db.Units.AddRange(units);
         await db.SaveChangesAsync(ct);
 
         long UnitId(Store s, string name) => units.First(u => u.StoreId == s.Id && u.Name == name).Id;
         var products = new List<Product>
         {
-            Prod(a, "SP000001", "Nước suối 500ml", catA[0].Id, UnitId(a, "chai"), 5000, 3500, 100, null),
-            Prod(a, "SP000002", "Mì gói", catA[1].Id, UnitId(a, "gói"), 4500, 3500, 200, "8934563138164"),
-            Prod(a, "SP000003", "Nước ngọt lon", catA[0].Id, UnitId(a, "lon"), 12000, 9000, 50, null),
+            Prod(a, "SP000001", "Nước suối 500ml", catA[0].Id, UnitId(a, "Chai"), 5000, 3500, 100, null),
+            Prod(a, "SP000002", "Mì gói", catA[1].Id, UnitId(a, "Gói"), 4500, 3500, 200, "8934563138164"),
+            Prod(a, "SP000003", "Nước ngọt lon", catA[0].Id, UnitId(a, "Lon"), 12000, 9000, 50, null),
         };
         for (var g = 4; g <= 20; g++)
-            products.Add(Prod(a, $"SP{g:D6}", $"Sản phẩm mẫu {g}", catA[g % 3].Id, UnitId(a, "gói"), 1000 * g, 700 * g, 10 * g, null));
-        products.Add(Prod(b, "SP000001", "Mì gói", catB.Id, UnitId(b, "gói"), 5000, null, 50, "8934563138164"));
+            products.Add(Prod(a, $"SP{g:D6}", $"Sản phẩm mẫu {g}", catA[g % 3].Id, UnitId(a, "Gói"), 1000 * g, 700 * g, 10 * g, null));
+        products.Add(Prod(b, "SP000001", "Mì gói", catB.Id, UnitId(b, "Gói"), 5000, null, 50, "8934563138164"));
 
         // Vòng 8 (01 mục 7): A bật mã cân; SP000004 hàng cân, SP000005 chờ duyệt, SP000006 bị từ chối.
         a.ScaleEnabled = true;
         var heo = products.First(p => p.StoreId == a.Id && p.Code == "SP000004");
-        heo.Name = "Thịt heo"; heo.UnitId = UnitId(a, "kg"); heo.CategoryId = catA[2].Id;
+        heo.Name = "Thịt heo"; heo.UnitId = UnitId(a, "Kg"); heo.CategoryId = catA[2].Id;
         heo.SalePrice = 130000; heo.CostPrice = 100000; heo.StockQty = 0; heo.TrackStock = false; heo.ScaleCode = "00123";
         var banhQuy = products.First(p => p.StoreId == a.Id && p.Code == "SP000005");
         banhQuy.Name = "Bánh quy"; banhQuy.CreatedBy = nv2.Id; banhQuy.ApprovalStatus = ApprovalStatus.Pending;

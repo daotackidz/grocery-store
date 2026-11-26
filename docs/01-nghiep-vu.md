@@ -206,9 +206,11 @@ Tra giá offline (CH-35):
 - BR-67: Tuổi dữ liệu: luôn hiện "Cập nhật lúc HH:mm dd/MM" ở chế độ offline; quá 24 giờ hiện cảnh báo vàng "Giá có thể đã cũ"; quá 7 ngày không cho tra offline, báo "Dữ liệu offline đã quá 7 ngày, hãy kết nối mạng". Giá hiện offline có nhãn "Giá offline".
 - BR-68: Coi là offline khi không có kết nối mạng hoặc API không trả lời trong 3 giây hoặc trả 5xx/lỗi kết nối; lỗi 4xx (401/403/404 nghiệp vụ) KHÔNG chuyển offline. Tra cứu offline dùng đúng logic BR-04, BR-02a, BR-04b, BR-53/54 trên dữ liệu cục bộ. Có mạng trở lại thì tự quay về online (không cần đăng nhập lại).
 Ảnh sản phẩm (CH-36):
-- BR-69: Mỗi sản phẩm tối đa 1 ảnh (MVP), tùy chọn. Định dạng nhận JPEG/PNG/WebP (app tự chuyển HEIC sang JPEG), tối đa 5 MB mỗi lần tải. App nén ảnh chụp (cạnh dài <= 1024 px, JPEG chất lượng ~80%) trước khi tải; server luôn chuẩn hóa (cạnh dài 1024 px) và tạo ảnh nhỏ (200 px). Ảnh lưu ngoài cột dữ liệu DB (tệp/kho lưu trữ), DB chỉ giữ đường dẫn; truy cập ảnh phải xác thực và đúng cửa hàng (khác cửa hàng 404).
+- BR-69: Mỗi sản phẩm tối đa 1 ảnh (MVP), tùy chọn. Định dạng nhận JPEG/PNG/WebP (app tự chuyển HEIC sang JPEG), tối đa 5 MB mỗi lần tải. App nén ảnh chụp (cạnh dài <= 1024 px, JPEG chất lượng ~80%) trước khi tải; server luôn chuẩn hóa (cạnh dài 1024 px) và tạo ảnh nhỏ (200 px). Ảnh lưu ngoài cột dữ liệu DB, DB chỉ giữ đường dẫn/khóa tệp (blob). Vòng 11: kho lưu ảnh chính thức là Azure Blob Storage (BR-72); truy cập ảnh phải xác thực và đúng cửa hàng (khác cửa hàng 404), không phụ thuộc kho lưu là Azure hay ổ đĩa.
 - BR-70: Thêm/thay/xóa ảnh theo quyền thêm/sửa sản phẩm (Admin, Staff cờ bật). Tải ảnh là bước riêng sau khi lưu sản phẩm: lưu sản phẩm thành công dù tải ảnh lỗi; báo "Chưa tải được ảnh" kèm "Thử lại". Thay/xóa ảnh ghi nhật ký (không ghi nội dung ảnh).
-- BR-71: Hiển thị: web (cột ảnh nhỏ ở danh sách, xem lớn ở form/chi tiết, ảnh giúp Admin duyệt); app (thẻ thông tin khi quét, kết quả tìm tên, dòng giỏ, form sản phẩm, danh sách duyệt). Chưa có ảnh thì hiện hình mẫu. Ảnh không nằm trong danh mục offline; chỉ hiện ở offline nếu đã được app lưu đệm trước đó. Tem in và hóa đơn không in ảnh. Sản phẩm xóa mềm/`Rejected`: không hiện ảnh trong danh sách; hóa đơn cũ không cần ảnh.
+- BR-72 (vòng 11): Kho lưu ảnh: Azure Blob Storage (chủ dự án đã có tài khoản Microsoft). Cấu hình qua chuỗi kết nối/khóa Azure ở máy chủ, không đưa vào mã nguồn hay app. Môi trường dev chưa có khóa Azure thì tự dùng ổ đĩa (`./storage/product-images`) như hiện tại; hành vi nghiệp vụ (BR-69..71) giống nhau ở cả hai. Ảnh đã có trên ổ đĩa KHÔNG được chuyển sang Azure (CH-43 đã chốt): khi bật Azure ở môi trường thật, sản phẩm đang có ảnh ổ đĩa coi như chưa có ảnh ("Không có ảnh") và cần chụp/tải lại. Container Azure riêng tư (CH-41 đã chốt): API kiểm quyền (xác thực, đúng cửa hàng) rồi cấp link SAS chỉ đọc có hạn khoảng 10 phút; người ngoài/không có link hợp lệ không xem được ảnh; không có link công khai. Thay hoặc xóa ảnh thì xóa ngay blob cũ (cả ảnh nhỏ) trên Azure (CH-42 đã chốt).
+- BR-73 (vòng 11): Mất mạng trên app: tra được mọi thông tin sản phẩm từ danh mục offline (BR-65, UC-30) trừ ảnh; ô ảnh hiện "Không có ảnh", không báo lỗi, không hộp thoại, không lưu sẵn/đệm ảnh trên máy. Có mạng lại thì ảnh hiện bình thường.
+- BR-71: Hiển thị: web (cột ảnh nhỏ ở danh sách, xem lớn ở form/chi tiết, ảnh giúp Admin duyệt); app (thẻ thông tin khi quét, kết quả tìm tên, dòng giỏ, form sản phẩm, danh sách duyệt). Chưa có ảnh thì hiện hình mẫu. Ảnh không nằm trong danh mục offline và app không lưu sẵn ảnh trên máy; khi mất mạng ô ảnh hiện "Không có ảnh", không báo lỗi (BR-73). Tem in và hóa đơn không in ảnh. Sản phẩm xóa mềm/`Rejected`: không hiện ảnh trong danh sách; hóa đơn cũ không cần ảnh.
 
 ## 5. Use case
 Quy ước: mỗi use case có Tác nhân, Tiền điều kiện, Luồng chính (các bước), Luồng thay thế/ngoại lệ và TCCN dạng Given/When/Then. Mã TCCN: `UCxx-n`.
@@ -678,6 +680,14 @@ Quy ước: mỗi use case có Tác nhân, Tiền điều kiện, Luồng chính
   - UC31-8: Given Staff cờ tắt, When gọi API tải ảnh, Then 403. Given sản phẩm cửa hàng A, When người dùng cửa hàng B mở đường dẫn ảnh, Then 404; chưa đăng nhập thì 401.
   - UC31-9: Given sản phẩm Chờ duyệt có ảnh, When Admin mở danh sách chờ duyệt, Then thấy ảnh để đối chiếu.
   - UC31-10: Given ảnh gốc 4000x3000 px, When tải lên, Then bản lưu có cạnh dài <= 1024 px và có ảnh nhỏ 200 px dùng ở danh sách/giỏ.
+  - UC31-12 (vòng 11): Given máy chủ cấu hình Azure Blob Storage, When tải ảnh sản phẩm, Then ảnh và ảnh nhỏ lưu trên Azure, DB chỉ giữ khóa tệp, ổ đĩa máy chủ không phát sinh tệp mới; hiển thị đúng như UC31-1.
+  - UC31-13 (vòng 11): Given môi trường dev chưa có khóa Azure, When tải ảnh, Then ảnh lưu trên ổ đĩa (`./storage/product-images`) và hiển thị bình thường, không báo lỗi cấu hình.
+  - UC31-14 (vòng 11): Given ảnh lưu ở Azure, When người dùng cửa hàng khác hoặc chưa đăng nhập mở ảnh, Then 404 / 401 (không truy cập trực tiếp được bằng địa chỉ Azure).
+  - UC31-15 (vòng 11): Given app mất mạng và có danh mục offline, When quét/tìm sản phẩm có ảnh, Then thẻ thông tin hiện đủ tên, giá, đơn vị; ô ảnh hiện "Không có ảnh", không báo lỗi; có mạng lại thì ảnh hiện.
+  - UC31-17 (vòng 11): Given sản phẩm có ảnh trên Azure, When Admin/Staff thay ảnh mới hoặc xóa ảnh, Then blob cũ (ảnh và ảnh nhỏ) bị xóa ngay khỏi Azure; thay thì chỉ còn ảnh mới, xóa thì không còn blob nào.
+  - UC31-18 (vòng 11): Given người dùng đúng cửa hàng, When mở sản phẩm có ảnh, Then API trả link SAS chỉ đọc hết hạn khoảng 10 phút; Given link đã quá hạn hoặc truy cập trực tiếp địa chỉ blob không kèm SAS, Then bị từ chối, không xem được ảnh.
+  - UC31-19 (vòng 11): Given sản phẩm có ảnh chỉ nằm trên ổ đĩa và môi trường đã bật Azure, When xem, Then hiện "Không có ảnh"; chụp/tải ảnh mới thì lưu lên Azure và hiển thị bình thường. Given môi trường dev không có khóa Azure, Then ảnh ổ đĩa vẫn hiển thị như cũ.
+  - UC31-16 (vòng 11): Given Azure tạm không truy cập được khi tải ảnh, When lưu sản phẩm, Then sản phẩm vẫn lưu; báo "Chưa tải được ảnh" kèm "Thử lại" (như UC31-6).
   - UC31-11: Given sản phẩm xóa mềm, When xem danh sách và hóa đơn cũ, Then không có ảnh trong danh sách; hóa đơn cũ hiển thị bình thường.
 
 #### UC-32 Cấu hình và quét tem cân (Web cấu hình, App quét)
@@ -764,6 +774,9 @@ Câu có tiền tố "ĐÃ CHỐT" trong cột 3 đã được chủ dự án tr
 | CH-37 | (vòng 8, CẦN CHỦ DỰ ÁN) Cân điện tử đang/sẽ dùng là hãng/đời nào, tem in dạng nào? Đặc tả BR-53 giả định `2x` + PLU 5 số + thành tiền 5 số + check; nhiều cân VN dùng PLU 4-6 số hoặc ghi KHỐI LƯỢNG thay vì giá | Đề xuất: chủ dự án gửi 2-3 ảnh/số tem cân thật + cho biết giá trị là tiền hay gram; nếu khác giả định thì BA cập nhật BR-53 (chỉ đổi số chữ số/vị trí, không đổi UC). Trong lúc chờ dùng đặc tả hiện tại, đơn vị giá cấu hình 1/10/100 đ | BR-53, UC-32 |
 | CH-38 | (vòng 8, CẦN CHỦ DỰ ÁN) Staff cờ bật SỬA giá bán sản phẩm đã duyệt có cần Admin duyệt không? | Đề xuất: không (giữ CH-19: sửa tức thì, ghi nhật ký có giá trước/sau; Admin xem được); chỉ sản phẩm TẠO MỚI cần duyệt | BR-60, UC-29 |
 | CH-39 | (vòng 8, CẦN CHỦ DỰ ÁN) Có cần BÁN khi mất mạng (giỏ + lưu hóa đơn đồng bộ lại) hay chỉ tra giá? | Đề xuất: chỉ tra giá trong MVP (bán offline kéo theo xung đột tồn, trùng mã hóa đơn, hóa đơn chưa đồng bộ nên là F26 Sau MVP). Nếu tiệm hay mất sóng khi tính tiền, nên đưa F26 vào vòng sau | BR-64, F26 |
+| CH-41 | (vòng 11) Ảnh trên Azure để công khai hay cấp link có hạn? | ĐÃ CHỐT: container riêng tư, API cấp link SAS có hạn ~10 phút sau khi kiểm quyền; người ngoài không xem được | BR-72, UC31-14 |
+| CH-42 | (vòng 11) Khi thay/xóa ảnh, giữ hay xóa ảnh cũ trên Azure? | ĐÃ CHỐT: xóa blob cũ ngay (cả ảnh nhỏ); nhật ký chỉ ghi "Thay/Xóa ảnh" | BR-70, UC31-7 |
+| CH-43 | (vòng 11) Ảnh đã lưu trên ổ đĩa có chuyển lên Azure không? | ĐÃ CHỐT: không chuyển; sản phẩm có ảnh ổ đĩa cần chụp lại khi bật Azure; dev không có khóa Azure vẫn dùng ổ đĩa | BR-72 |
 | CH-40 | (vòng 8, CẦN CHỦ DỰ ÁN) Sản phẩm CHỜ DUYỆT có được bán ngay không? | Đề xuất: được bán (không chặn quầy), có nhãn "Chờ duyệt"; Admin duyệt/sửa giá sau. Phương án khác: chặn bán đến khi duyệt (an toàn giá hơn nhưng khách phải chờ) | BR-59, UC29-3 |
 
 ## Trả lời của chủ dự án (2026-11-23)
@@ -833,3 +846,12 @@ Câu có tiền tố "ĐÃ CHỐT" trong cột 3 đã được chủ dự án tr
 
 ## Trả lời của chủ dự án – vòng 10 (2026-11-25)
 - Duyệt vị trí menu: W23 Cài đặt mã cân ở Hệ thống > Cài đặt cửa hàng; W22 Duyệt sản phẩm là mục con "Chờ duyệt" trong menu Sản phẩm.
+
+## Trả lời của chủ dự án – vòng 11, ảnh lên cloud (2026-11-26)
+- Ảnh sản phẩm chuyển từ ổ đĩa máy chủ (`./storage/product-images`) sang Azure Blob Storage; chủ dự án đã có tài khoản Microsoft.
+- Khi app mất mạng: vẫn tra được mọi thông tin sản phẩm từ danh mục offline, trừ ảnh; ô ảnh hiện "Không có ảnh", không báo lỗi, không lưu sẵn ảnh trên máy.
+- Môi trường dev chưa có khóa Azure thì vẫn lưu ảnh trên ổ đĩa (giữ cách hiện tại).
+- CH-41: container riêng tư, API cấp link SAS có hạn (~10 phút); người ngoài không xem được ảnh.
+- CH-42: thay hoặc xóa ảnh thì xóa blob cũ ngay.
+- CH-43: không chuyển ảnh cũ; sản phẩm có ảnh trên ổ đĩa cần chụp lại khi bật Azure; dev không có khóa Azure vẫn dùng ổ đĩa.
+- BA đã cập nhật: BR-69, BR-71, BR-72, BR-73, UC31-12..19; CH-41..43 đã đóng.

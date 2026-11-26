@@ -42,7 +42,7 @@ public class CatalogTests(PostgresFixture pg) : ApiTestBase(pg)
         var put = await Send(HttpMethod.Put, $"/api/categories/{bId}", new { name = "Hack" }, a);
         Assert.Equal(HttpStatusCode.NotFound, put.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Delete, $"/api/categories/{bId}", null, a)).StatusCode);
-        var unitB = await UnitId("TH02", "chai");
+        var unitB = await UnitId("TH02", "Chai");
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Put, $"/api/units/{unitB}", new { name = "Hack" }, a)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Delete, $"/api/units/{unitB}", null, a)).StatusCode);
         Assert.Equal("Đồ uống", await Scalar<string>("select name from categories where id = @i", ("i", bId)));
@@ -133,7 +133,7 @@ public class CatalogTests(PostgresFixture pg) : ApiTestBase(pg)
         var row = Assert.Single(await AuditRowsAsync(cid));
         Assert.Equal("Failure", row["result"]);
         Assert.Equal("Catalog", row["action_group"]);
-        Assert.Equal(HttpStatusCode.Conflict, (await Send(HttpMethod.Delete, $"/api/units/{await UnitId("TH01", "chai")}", null, a)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Send(HttpMethod.Delete, $"/api/units/{await UnitId("TH01", "Chai")}", null, a)).StatusCode);
 
         var id = await NewCategory(a, "Tạm");
         var okCid = NewCorrelationId();

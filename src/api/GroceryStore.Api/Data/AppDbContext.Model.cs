@@ -143,6 +143,7 @@ public partial class AppDbContext
             e.Property(x => x.ScaleCode).HasMaxLength(5);
             e.Property(x => x.ImagePath).HasMaxLength(300);
             e.Property(x => x.ImageThumbPath).HasMaxLength(300);
+            e.Property(x => x.ImageStorage).HasMaxLength(10);
             e.Property(x => x.CatalogUpdatedAt).HasDefaultValueSql("clock_timestamp()").ValueGeneratedOnAddOrUpdate();
             e.Property(x => x.IsLive).HasComputedColumnSql("not is_deleted and approval_status <> 'Rejected'", stored: true).ValueGeneratedOnAddOrUpdate();
             e.HasAlternateKey(x => new { x.StoreId, x.Id }).HasName("uq_products_store_id_id");
@@ -170,6 +171,7 @@ public partial class AppDbContext
                     " or (approval_status = 'Rejected' and reviewed_by is not null and reviewed_at is not null and btrim(reject_reason) <> '')");
                 t.HasCheckConstraint("ck_products_scale_nostock", "scale_code is null or not track_stock");
                 t.HasCheckConstraint("ck_products_image", "(image_path is null) = (image_thumb_path is null)");
+                t.HasCheckConstraint("ck_products_image_storage", "(image_storage in ('Disk','Azure') and image_path is not null) or (image_storage is null and image_path is null)");
             });
         });
 

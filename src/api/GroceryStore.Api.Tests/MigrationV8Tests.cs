@@ -12,7 +12,7 @@ public class MigrationV8Tests(PostgresFixture pg) : ApiTestBase(pg)
 {
     private const string AddProduct = """
         insert into products (store_id, code, name, category_id, unit_id, sale_price, track_stock, scale_code, approval_status, reviewed_by, reviewed_at, reject_reason)
-        select s.id, @code, 'Hàng cân', (select id from categories where store_id = s.id limit 1), (select id from units where store_id = s.id and name = 'kg'),
+        select s.id, @code, 'Hàng cân', (select id from categories where store_id = s.id limit 1), (select id from units where store_id = s.id and name = 'Kg'),
                1000, false, @scale, @st,
                case when @st = 'Rejected' then (select id from users where username = 'admin') end,
                case when @st = 'Rejected' then now() end,
@@ -89,7 +89,7 @@ public class MigrationV8Tests(PostgresFixture pg) : ApiTestBase(pg)
     {
         const string stamp = "select catalog_updated_at from products where code = 'SP000002' and store_id = (select id from stores where store_code = 'TH01')";
         var t0 = await Scalar<DateTime>(stamp);
-        await Exec("update units set name = 'gói mới' where name = 'gói' and store_id = (select id from stores where store_code = 'TH01')");
+        await Exec("update units set name = 'gói mới' where name = 'Gói' and store_id = (select id from stores where store_code = 'TH01')");
         Assert.True(await Scalar<DateTime>(stamp) > t0);
     }
 

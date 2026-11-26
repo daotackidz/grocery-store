@@ -10,7 +10,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GroceryStore.Api.Features.Catalog;
 
-public record CatalogItemDto(long Id, string Code, string? Barcode, string? ScaleCode, string Name, long UnitId, string UnitName, decimal SalePrice, string ApprovalStatus, string? ThumbUrl);
+public record CatalogItemDto(long Id, string Code, string? Barcode, string? ScaleCode, string Name, long UnitId, string UnitName, decimal SalePrice, string ApprovalStatus, string? ThumbUrl,
+    DateTimeOffset? ImageExpiresAt, bool ImageUnavailable);
 public record CatalogScaleDto(bool ScaleEnabled, string ScalePrefix, int ScalePriceUnit);
 public record CatalogSyncResponse(List<CatalogItemDto> Upserts, List<long> RemovedIds, string? NextCursor, DateTime NextSince, CatalogScaleDto Scale);
 
@@ -18,7 +19,7 @@ public record CatalogSyncResponse(List<CatalogItemDto> Upserts, List<long> Remov
 [Authorize]
 [RequireStore]
 [Route("api/catalog/sync")]
-public class CatalogSyncController(AppDbContext db, ICurrentStore store) : ControllerBase
+public class CatalogSyncController(AppDbContext db, ICurrentStore store, ImageLinks images) : ControllerBase
 {
     private const int Margin = 10;
 
@@ -67,8 +68,8 @@ public class CatalogSyncController(AppDbContext db, ICurrentStore store) : Contr
             next = $"{last.CatalogUpdatedAt.Ticks}.{last.Id}.{nextSince.Ticks}";
         }
 
-        var upserts = rows.Where(r => r.p.IsLive).Select(r => new CatalogItemDto(r.p.Id, r.p.Code, r.p.Barcode, r.p.ScaleCode, r.p.Name, r.p.UnitId, r.UnitName,
-            r.p.SalePrice, r.p.ApprovalStatus.ToString(), ProductMapper.ThumbUrl(r.p))).ToList();
+        var upserts = rows.Where(r => r.p.IsLive).Select(r => { var img = images.For(r.p); return new CatalogItemDto(r.p.Id, r.p.Code, r.p.Barcode, r.p.ScaleCode, r.p.Name, r.p.UnitId, r.UnitName,
+            r.p.SalePrice, r.p.ApprovalStatus.ToString(), img.ThumbUrl, img.ImageExpiresAt, img.ImageUnavailable); }).ToList();
         var removed = rows.Where(r => !r.p.IsLive).Select(r => r.p.Id).ToList();
         var st = await db.Stores.AsNoTracking().FirstAsync(s => s.Id == store.StoreId, ct);
         return Ok(new CatalogSyncResponse(upserts, removed, next, nextSince, new CatalogScaleDto(st.ScaleEnabled, st.ScalePrefix.Trim(), st.ScalePriceUnit)));

@@ -3,6 +3,7 @@ using FluentValidation;
 using GroceryStore.Api.Data;
 using GroceryStore.Api.Features.Auth;
 using GroceryStore.Api.Infrastructure;
+using GroceryStore.Api.Infrastructure.Storage;
 using GroceryStore.Api.Infrastructure.Audit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +33,16 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(sp.GetRequiredService<IConfiguration>().GetConnectionString("Default")!));
 builder.Services.AddDbContext<AppDbContext>((sp, options) =>
     options.UseNpgsql(sp.GetRequiredService<NpgsqlDataSource>()).UseSnakeCaseNamingConvention());
+builder.Services.AddSingleton<IImageStorage>(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    var azure = config["Storage:Azure:ConnectionString"];
+    return string.IsNullOrWhiteSpace(azure)
+        ? new DiskImageStorage(config["Storage:RootPath"] ?? "./storage/product-images")
+        : new AzureImageStorage(azure, config["Storage:Azure:Container"] ?? "product-images",
+            TimeSpan.FromSeconds(config.GetValue("Storage:Azure:SasRoundSeconds", 120)));
+});
+builder.Services.AddSingleton<GroceryStore.Api.Features.Products.ImageLinks>();
 builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<ICurrentStore>(sp => sp.GetRequiredService<CurrentUser>());
 builder.Services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<CurrentUser>());

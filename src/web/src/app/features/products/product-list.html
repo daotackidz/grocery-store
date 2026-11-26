@@ -54,7 +54,7 @@
       <ng-template #body let-p>
         <tr>
           <td [attr.title]="p.approvalStatus === 'Pending' ? pendingHint : (p.barcode ? noLabelHint : null)"><p-tableCheckbox [value]="p" [disabled]="!!p.barcode || p.approvalStatus === 'Pending'" [ariaLabel]="'Chọn ' + p.name" /></td>
-          <td><app-product-image [url]="p.thumbUrl" [size]="40" [alt]="p.name" /></td>
+          <td class="img-cell"><app-product-image [url]="p.thumbUrl" [productId]="p.id" [unavailable]="p.imageUnavailable" [size]="48" [alt]="p.name" /></td>
           <td>{{ p.code }}</td>
           <td class="name-cell">
             <span class="name" [title]="p.name">{{ p.name }}</span>

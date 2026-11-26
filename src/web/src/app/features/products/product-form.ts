@@ -200,7 +200,7 @@ export class ProductForm {
 
   save(addNext = false): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.saving()) return;
+    if (this.form.invalid || this.saving() || this.uploading()) return;
     // Q-05: hỏi xác nhận trước khi gửi API khi giá bán < giá nhập
     if (this.isAdmin() && this.belowCost()) {
       this.confirm.confirm({
@@ -258,7 +258,7 @@ export class ProductForm {
   }
 
   pickImage(file: File | undefined | null): void {
-    if (!file) return;
+    if (!file || this.uploading()) return;
     const err = validateImage(file);
     this.imageError.set(err);
     if (err) return;
@@ -298,7 +298,7 @@ export class ProductForm {
     if (!p) return;
     this.http.delete(`/api/products/${p.id}/image`).subscribe({
       next: () => {
-        this.product.set({ ...p, imageUrl: null, thumbUrl: null });
+        this.product.set({ ...p, imageUrl: null, thumbUrl: null, imageUnavailable: false });
         this.toast.add({ severity: 'success', summary: 'Đã xóa ảnh' });
       },
       error: (e) => this.toast.add({ severity: 'error', summary: 'Không xóa được ảnh', detail: toProblem(e).detail }),
@@ -313,10 +313,10 @@ export class ProductForm {
     fd.append('file', file);
     this.uploading.set(true);
     this.imageUploadFailed.set(false);
-    this.http.put<{ imageUrl: string; thumbUrl: string }>(`/api/products/${p.id}/image`, fd).subscribe({
+    this.http.put<{ imageUrl: string; thumbUrl: string; imageUnavailable?: boolean }>(`/api/products/${p.id}/image`, fd).subscribe({
       next: (r) => {
         this.uploading.set(false);
-        this.product.set({ ...p, imageUrl: r.imageUrl, thumbUrl: r.thumbUrl });
+        this.product.set({ ...p, imageUrl: r.imageUrl, thumbUrl: r.thumbUrl, imageUnavailable: r.imageUnavailable ?? false });
         this.clearPending();
         const done = this.afterUpload;
         this.afterUpload = null;
@@ -331,7 +331,7 @@ export class ProductForm {
 
   private finish(r: ProductResult, p: Product | null, addNext: boolean): void {
     const cur = this.product();
-    if (cur && cur.id === r.product.id) r = { ...r, product: { ...r.product, imageUrl: cur.imageUrl, thumbUrl: cur.thumbUrl } };
+    if (cur && cur.id === r.product.id) r = { ...r, product: { ...r.product, imageUrl: cur.imageUrl, thumbUrl: cur.thumbUrl, imageUnavailable: cur.imageUnavailable } };
     if (!p && addNext) {
       this.toast.add({ severity: 'success', summary: `Đã lưu ${r.product.name}` });
       const { categoryId, unitId } = this.form.getRawValue();

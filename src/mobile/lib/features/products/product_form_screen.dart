@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +21,10 @@ import '../scan/scan_logic.dart';
 import 'photo_source.dart';
 import 'product_api.dart';
 import 'product_image.dart';
+
+/// Thư mục tạm của app (cache/ trên Android); test có thể đổi.
+@visibleForTesting
+Directory photoTempRoot = Directory.systemTemp;
 
 /// A12: tạo/sửa sản phẩm. Tạo từ barcode bao bì khi `barcode` được điền sẵn.
 class ProductFormScreen extends ConsumerStatefulWidget {
@@ -64,6 +70,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   bool _netError = false;
   Uint8List? _photo;
   bool _removePhoto = false, _permDenied = false;
+  String? _photoPath;
+  bool _photoBusy = false, _photoFailed = false;
 
   bool get _edit => widget.product != null;
   bool get _quick => !_edit && widget.barcode != null;
@@ -122,6 +130,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     for (final c in [_name, _price, _cost, _stock, _barcode]) {
       c.dispose();
     }
+    _deleteFile(_photoPath);
     super.dispose();
   }
 
@@ -329,8 +338,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     try {
       final b = await src.pick(camera: camera);
       if (b == null || !mounted) return;
+      if (b.path != _photoPath) _deleteFile(_photoPath);
       setState(() {
-        _photo = b;
+        _photo = b.bytes;
+        _photoPath = b.path;
         _removePhoto = false;
         _permDenied = false;
       });
@@ -347,10 +358,22 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     if (photo == null && !_removePhoto) return;
     final api = ref.read(productApiProvider);
     final cart = ref.read(cartProvider.notifier);
-    final messenger = ScaffoldMessenger.of(context);
+    if (mounted) {
+      setState(() {
+        _photoBusy = true;
+        _photoFailed = false;
+      });
+    }
     try {
       if (photo != null) {
+        if (kDebugMode && _debugUploadDelayMs > 0) {
+          await Future<void>.delayed(
+            Duration(milliseconds: _debugUploadDelayMs),
+          );
+        }
         await api.uploadImage(id, photo);
+        _deleteFile(_photoPath);
+        _photoPath = null;
         // Dòng giỏ có thể đã được thêm trước khi ảnh tải xong: cập nhật lại thumbnail.
         final thumb = (await api.lookup(code)).product?.thumbUrl;
         if (thumb != null) {
@@ -360,46 +383,35 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       } else {
         await api.deleteImage(id);
       }
+      if (mounted) setState(() => _photoBusy = false);
     } on ApiException {
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          key: const Key('img_upload_error'),
-          content: const Text('Chưa tải được ảnh'),
-          duration: const Duration(seconds: 10),
-          action: SnackBarAction(
-            label: 'Thử lại',
-            onPressed: () => _retryPhoto(api, messenger, id, photo),
-          ),
-        ),
-      );
+      if (mounted) {
+        setState(() {
+          _photoBusy = false;
+          _photoFailed = true;
+        });
+      }
     }
   }
 
-  Future<void> _retryPhoto(
-    ProductApi api,
-    ScaffoldMessengerState messenger,
-    int id,
-    Uint8List? photo,
-  ) async {
+  static const _debugUploadDelayMs = int.fromEnvironment(
+    'DEBUG_IMAGE_UPLOAD_DELAY_MS',
+  );
+
+
+  // Chỉ xóa tệp do chính form này chọn/chụp, theo đúng XFile.path; nếu tệp nằm trong
+  // thư mục con trực tiếp của cache/ (image_picker tạo cho ảnh thư viện) thì xóa luôn thư mục đó.
+  static void _deleteFile(String? path) {
+    if (path == null) return;
     try {
-      if (photo != null) {
-        await api.uploadImage(id, photo);
-      } else {
-        await api.deleteImage(id);
+      final f = File(path);
+      if (f.existsSync()) f.deleteSync();
+      final dir = f.parent;
+      if (dir.parent.absolute.path == photoTempRoot.absolute.path &&
+          dir.existsSync()) {
+        dir.deleteSync(recursive: true);
       }
-    } on ApiException {
-      messenger.showSnackBar(
-        SnackBar(
-          content: const Text('Chưa tải được ảnh'),
-          duration: const Duration(seconds: 10),
-          action: SnackBarAction(
-            label: 'Thử lại',
-            onPressed: () => _retryPhoto(api, messenger, id, photo),
-          ),
-        ),
-      );
-    }
+    } catch (_) {}
   }
 
   Widget _imageSection() {
@@ -426,7 +438,15 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                       fit: BoxFit.cover,
                     ),
                   )
-                : ProductImage(url: existing, size: 120),
+                : ProductImage(
+                    url: existing,
+                    size: 160,
+                    productId: widget.product?.id,
+                    unavailable:
+                        _edit &&
+                        !_removePhoto &&
+                        widget.product!.imageUnavailable,
+                  ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Wrap(
@@ -448,6 +468,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     TextButton(
                       key: const Key('img_remove'),
                       onPressed: () => setState(() {
+                        _deleteFile(_photoPath);
+                        _photoPath = null;
                         _photo = null;
                         _removePhoto = _edit;
                       }),
@@ -772,6 +794,41 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(w.message, style: TextStyle(color: sem.warning)),
+                    ],
+                  ),
+                ),
+              if (_photoBusy)
+                const Padding(
+                  key: Key('img_uploading'),
+                  padding: EdgeInsets.only(top: AppSpacing.md),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: AppSpacing.sm),
+                      Text('Đang tải ảnh'),
+                    ],
+                  ),
+                ),
+              if (_photoFailed)
+                Padding(
+                  key: const Key('img_upload_error'),
+                  padding: const EdgeInsets.only(top: AppSpacing.md),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('Chưa tải được ảnh'),
+                      TextButton(
+                        key: const Key('img_retry'),
+                        onPressed: _photoBusy
+                            ? null
+                            : () => _syncPhoto(r.product.id, r.product.code),
+                        child: const Text('Thử lại'),
+                      ),
                     ],
                   ),
                 ),

@@ -92,17 +92,20 @@
 
         <section class="card stack">
           <h2>Ảnh sản phẩm</h2>
-          <div class="img-zone" [class.drag]="dragging()" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+          <div class="img-zone" [class.drag]="dragging()" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)" [attr.aria-busy]="uploading()">
             @if (imagePreview(); as pv) {
-              <img class="preview" [src]="pv" alt="Xem trước ảnh" width="160" height="160" />
+              <span class="preview-wrap" [class.busy]="uploading()">
+                <img class="preview" [src]="pv" alt="Xem trước ảnh" width="160" height="160" />
+                @if (uploading()) { <span class="upload-busy" role="status"><i class="pi pi-spin pi-spinner"></i> Đang tải ảnh...</span> }
+              </span>
             } @else {
-              <app-product-image [url]="product()?.imageUrl" [size]="160" [alt]="product()?.name ?? ''" />
+              <app-product-image [url]="product()?.imageUrl" [productId]="product()?.id" [unavailable]="product()?.imageUnavailable" [full]="true" [size]="160" [alt]="product()?.name ?? ''" />
             }
             <div class="stack" style="gap: 8px">
               <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onFileInput($event)" />
-              <p-button [label]="imagePreview() || product()?.imageUrl ? 'Thay ảnh' : 'Tải ảnh lên'" icon="pi pi-upload" severity="secondary" [outlined]="true" (onClick)="fileInput.click()" />
+              <p-button [label]="imagePreview() || product()?.imageUrl ? 'Thay ảnh' : 'Tải ảnh lên'" icon="pi pi-upload" severity="secondary" [outlined]="true" [disabled]="uploading()" (onClick)="fileInput.click()" />
               @if (imagePreview() || product()?.imageUrl) {
-                <p-button label="Xóa ảnh" icon="pi pi-trash" severity="danger" [text]="true" (onClick)="removeImage()" />
+                <p-button label="Xóa ảnh" icon="pi pi-trash" severity="danger" [text]="true" [disabled]="uploading()" (onClick)="removeImage()" />
               }
               <span class="muted">Kéo thả ảnh vào đây. Tối đa 5 MB, JPEG/PNG/WebP.</span>
             </div>
@@ -133,9 +136,9 @@
       <div class="actions form-actions">
         <p-button label="Hủy" severity="secondary" [outlined]="true" routerLink="/san-pham" />
         @if (!isEdit) {
-          <p-button label="Lưu và thêm tiếp" severity="secondary" [outlined]="true" [disabled]="loading() || saving()" (onClick)="save(true)" />
+          <p-button label="Lưu và thêm tiếp" severity="secondary" [outlined]="true" [disabled]="loading() || saving() || uploading()" (onClick)="save(true)" />
         }
-        <p-button type="submit" label="Lưu" [loading]="saving()" [disabled]="loading()" />
+        <p-button type="submit" label="Lưu" [loading]="saving() || uploading()" [disabled]="loading() || uploading()" />
       </div>
     </form>
     <app-reject-dialog [target]="rejecting()" (closed)="rejecting.set(null)" (done)="onRejected($event)" />

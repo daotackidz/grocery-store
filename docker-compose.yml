@@ -12,5 +12,16 @@ services:
     volumes:
       - grocery-data:/var/lib/postgresql/data
 
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    container_name: grocery-azurite
+    profiles: ["azurite"]
+    command: azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+    ports:
+      - "10000:10000"
+    volumes:
+      - azurite-data:/data
+
 volumes:
   grocery-data:
+  azurite-data:

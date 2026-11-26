@@ -41,6 +41,7 @@ Product _toProduct(CatalogItem i, {num? scaleAmount}) => Product(
   version: 0,
   approvalStatus: i.approvalStatus,
   thumbUrl: i.thumbUrl,
+  imageUnavailable: i.imageUnavailable,
   scaleCode: i.scaleCode,
   scaleAmount: scaleAmount,
 );

@@ -244,6 +244,49 @@ describe('ProductForm Lưu và thêm tiếp (T-415)', () => {
   });
 });
 
+describe('ProductForm chỉ báo chờ tải ảnh (FIX-035)', () => {
+  afterEach(() => localStorage.clear());
+
+  function pending() {
+    const { f, ctrl } = setup();
+    f.componentInstance.pickImage(new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+    f.componentInstance.uploadImage();
+    f.detectChanges();
+    return { f, ctrl, el: f.nativeElement as HTMLElement };
+  }
+
+  it('PUT chưa trả: có chỉ báo, nút vô hiệu, bấm lại không sinh request mới; 200 thì tắt chỉ báo', () => {
+    const { f, ctrl, el } = pending();
+    const req = ctrl.expectOne('/api/products/7/image');
+    expect(el.querySelector('[role=status]')?.textContent).toContain('Đang tải ảnh');
+    expect(el.querySelector('.upload-busy')).not.toBeNull();
+    expect(el.textContent).toContain('Thay ảnh');
+    const btns = Array.from(el.querySelectorAll('.img-zone button')) as HTMLButtonElement[];
+    expect(btns.length).toBeGreaterThan(0);
+    expect(btns.every((b) => b.disabled)).toBe(true);
+    f.componentInstance.uploadImage();
+    f.componentInstance.pickImage(new File(['y'], 'b.jpg', { type: 'image/jpeg' }));
+    ctrl.expectNone('/api/products/7/image');
+    req.flush({ imageUrl: '/i', thumbUrl: '/t' });
+    f.detectChanges();
+    expect(el.querySelector('.upload-busy')).toBeNull();
+    expect(f.componentInstance.uploading()).toBe(false);
+  });
+
+  it('503: tắt chỉ báo, hiện "Chưa tải được ảnh" + "Thử lại"; Thử lại hiện chỉ báo lại, đúng 1 PUT', () => {
+    const { f, ctrl, el } = pending();
+    ctrl.expectOne('/api/products/7/image').flush({}, { status: 503, statusText: 'x' });
+    f.detectChanges();
+    expect(el.querySelector('.upload-busy')).toBeNull();
+    expect(el.textContent).toContain('Chưa tải được ảnh');
+    (Array.from(el.querySelectorAll('a')).find((a) => a.textContent === 'Thử lại') as HTMLElement).click();
+    f.detectChanges();
+    expect(el.querySelector('.upload-busy')).not.toBeNull();
+    expect(el.textContent).not.toContain('Chưa tải được ảnh');
+    ctrl.expectOne('/api/products/7/image');
+  });
+});
+
 describe('ProductForm mã hàng cân (T-432)', () => {
   afterEach(() => localStorage.clear());
 

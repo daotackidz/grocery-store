@@ -61,6 +61,24 @@ describe('ProductList in tem (BR-06a)', () => {
   });
 });
 
+describe('ProductList ô ảnh (FIX-033)', () => {
+  afterEach(() => localStorage.clear());
+
+  it('dòng có ảnh và dòng hình mẫu: ô ảnh 48x48, phần tử chứa là khối flex (không khoảng trắng dòng)', async () => {
+    const f = await setup([{ ...mk(1, null), thumbUrl: 'http://x/a.jpg' }, mk(2, null)] as never);
+    const rows = Array.from((f.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
+    expect(rows.length).toBe(2);
+    for (const r of rows) {
+      const host = r.querySelector('td.img-cell app-product-image') as HTMLElement;
+      expect(host).not.toBeNull();
+      const cs = getComputedStyle(host);
+      expect(cs.display).toBe('flex');
+      expect(cs.width).toBe('48px');
+      expect(cs.height).toBe('48px');
+    }
+  });
+});
+
 describe('ProductList tra cứu tem (BR-04)', () => {
   afterEach(() => localStorage.clear());
 

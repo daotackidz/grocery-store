@@ -205,6 +205,39 @@ Tiêu chuẩn thông báo lỗi: dùng thông điệp tiếng Việt từ API (d
 
 Ô tùy chọn (địa chỉ, SĐT, ghi chú, mô tả) cũng nên có placeholder gợi ý (VD: 0901 234 567) nhưng không bắt buộc. Màn mới có ô bắt buộc phải bổ sung dòng vào bảng này. Canvas cần cập nhật placeholder theo bảng (báo phiên điều phối).
 
+### 3.3 Trạng thái ô ảnh sản phẩm (T-802; BR-71, BR-73, UC31-19)
+Một component dùng chung "ô ảnh" (web `product-thumb`, app `ProductThumb`), bo góc sm 6 (ô nhỏ) hoặc lg 12 (ô lớn), tỷ lệ vuông, ảnh `object-fit: cover`. Chỉ giao diện; không đổi nghiệp vụ.
+
+| Trạng thái | Khi nào | Nền / viền | Biểu tượng (web / app) | Chữ hiển thị (chính xác) | Màu chữ + icon |
+|---|---|---|---|---|---|
+| Có ảnh | Tải được ảnh | Không nền | - | - | - |
+| Đang tải | Đang lấy ảnh (có mạng) | Skeleton `#F0EEE6` chạy shimmer 150-200 ms; tắt shimmer khi `prefers-reduced-motion` | - | Không chữ; nhãn đọc màn hình "Đang tải ảnh" | - |
+| Hình mẫu | Sản phẩm chưa có ảnh (không phải lỗi) | Nền `#F0EEE6`, viền liền `border` | `pi-image` / `image_rounded` | "Chưa có ảnh" | `#5E5D59` (text-secondary) |
+| Không có ảnh | (a) mất mạng trên app (BR-73); (b) ảnh chỉ nằm ổ đĩa khi bật Azure (UC31-19); (c) link/kho ảnh lỗi khi đang có mạng | Nền `#F0EEE6`, viền nét đứt 1px `#B0AEA5` (khác hình mẫu bằng viền đứt + icon) | `pi-wifi` / `cloud_off_rounded` | "Không có ảnh" | `#5E5D59` |
+
+Quy tắc chung:
+- Ba nguyên nhân (a), (b), (c) dùng cùng một trạng thái "Không có ảnh": không toast, không hộp thoại, không banner, không màu đỏ/vàng (BR-73). Có mạng lại thì ảnh tự hiện khi mở lại màn/cuộn tới; chạm vào ô lớn (W09, A07, A12) thử tải lại im lặng.
+- Không lưu/đệm ảnh trên máy; trạng thái Đang tải chỉ có khi có mạng. Mất mạng thì bỏ qua Đang tải, hiện thẳng "Không có ảnh".
+- Hình mẫu và "Không có ảnh" luôn có chữ, không chỉ màu. Nhãn trợ năng = đúng chữ hiển thị (web `aria-label`, app `Semantics`); web thêm `pTooltip`.
+- Cỡ chữ theo ô: ô 48x48 xếp dọc: icon 16 + chữ 10 (ngoại lệ duy nhất dưới cỡ chú thích 12 vì ô chỉ 48), căn giữa, tối đa 2 dòng ("Chưa có / ảnh", "Không có / ảnh"), không cắt `...`, lề trong 2. Ô >= 96: icon 24-32 + chữ 12 một dòng. Ô lớn (form/chi tiết): icon 32-48 + chữ 14 một dòng.
+- Dòng bảng web có cột ảnh cao 56 (thay 48) để chứa ô 48x48.
+
+Áp dụng theo màn (mọi chỗ hiện ảnh ở BR-71):
+| Màn | Vị trí ô ảnh | Kích thước | Trạng thái hiện được |
+|---|---|---|---|
+| W08 Sản phẩm | Cột ảnh đầu bảng | 48x48 | Đủ 4 trạng thái; skeleton dòng bảng gồm cả ô ảnh |
+| W09 Form sản phẩm | Khu ảnh đầu form (xem lớn + Thêm/Thay/Xóa ảnh) | 160x160 | Đủ 4; Hình mẫu kèm nút "Chọn ảnh"; "Không có ảnh" không chặn Lưu; lỗi tải ảnh lên (BR-70) vẫn là banner riêng "Chưa tải được ảnh" + "Thử lại" (không đổi) |
+| W22 Duyệt sản phẩm | Cột ảnh trong bảng, xem lớn trong chi tiết | 48x48; lớn 160x160 | Đủ 4; Admin duyệt được dù "Không có ảnh" |
+| A05 Nhập mã (kết quả tìm tên) | Đầu dòng kết quả | 48x48 | Đủ 4 |
+| A07 (a-g) Thẻ thông tin khi quét | Đầu thẻ nổi | 72x72 | Đủ 4; thẻ vẫn đủ tên, giá, tồn khi mất mạng; A07f (Chờ duyệt) cũng dùng |
+| A08 Giỏ hàng | Đầu dòng giỏ | 48x48 | Đủ 4; mất mạng giữa chừng không báo lỗi, không chặn Thanh toán |
+| A11 Sản phẩm (danh sách), A11b chi tiết | Đầu dòng; đầu thẻ chi tiết | 48x48; 160 rộng | Đủ 4 |
+| A12 Form sản phẩm (A12b) | Khu ảnh đầu form | 160x160 | Như W09; nút "Chụp ảnh"/"Chọn ảnh" |
+| A15 Sản phẩm tôi đã tạo (danh sách duyệt) | Đầu dòng | 48x48 | Đủ 4; badge trạng thái duyệt không phụ thuộc ảnh |
+| A16 Gắn vào sản phẩm có sẵn | Đầu dòng trong sheet | 48x48 | Đủ 4 (ngoài danh sách task, cùng BR-71) |
+
+Ánh xạ code: web `product-thumb` dùng `p-skeleton` cho Đang tải và token `#F0EEE6`/`#B0AEA5`/`#5E5D59`; app `ProductThumb` dùng `Image.network` với `loadingBuilder` (Đang tải) và `errorBuilder` (Không có ảnh), không dùng `cached_network_image`/cache đĩa (BR-73).
+
 ## 4. Layout và điều hướng nền tảng
 
 ### 4.1 Web admin
@@ -417,6 +450,8 @@ Canvas: https://claude.ai/artifact/4QmtCjJZfqxK69F9y9R5Cm (đặt `CANVAS`). Li�
 | A15 | Sản phẩm tôi đã tạo - MỚI | (chưa có) |
 | A16 | Gắn vào sản phẩm có sẵn - MỚI | (chưa có) |
 | A04, A05, A06, A07, A07c, A08, A11, A12, A12c, A14 | SỬA: A04 vẽ lại ở 360 dp (Nhập mã/Dán mã/Tải ảnh lên/Đèn pin, không tràn); ảnh SP; nút Gắn vào SP có sẵn; ô ảnh + tạo nhanh; "Đã gửi chủ cửa hàng duyệt"; dòng dữ liệu offline | (cập nhật artboard hiện có) |
+
+Trạng thái ô ảnh (T-802, mục 3.3): không đổi canvas. Lý do: chưa có chủ dự án cho phép đăng lại canvas; mục 3.3 là nguồn sự thật. Artboard cần cập nhật khi được phép: W08-san-pham, W09-form-san-pham, W22-duyet-san-pham, A05-nhap-ma, A04-quet và A07f (thẻ), A08-gio-hang, A11-san-pham, A12-form-san-pham, A15-toi-da-tao, A16-gan-vao-san-pham (thêm biến thể Hình mẫu / Không có ảnh / Đang tải).
 
 Trang "Tổng quan luồng" của canvas là sơ đồ điều hướng (artboard `Main`). Ghi chú: A13 không có bộ chọn ngày (đúng nghiệp vụ "hóa đơn trong ngày"); W11 mô phỏng tem, QR thật do web-dev sinh.
 

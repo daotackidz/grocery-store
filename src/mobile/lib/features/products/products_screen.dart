@@ -316,7 +316,11 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       final p = _items[i];
                       return ListTile(
                         key: Key('product_row_${p.id}'),
-                        leading: ProductImage(url: p.thumbUrl),
+                        leading: ProductImage(
+                          url: p.thumbUrl,
+                          productId: p.id,
+                          unavailable: p.imageUnavailable,
+                        ),
                         title: Text(p.name),
                         subtitle: Text(
                           '${p.code} · ${p.trackStock ? 'Tồn ${p.stockQty}' : 'Không theo dõi tồn'}',

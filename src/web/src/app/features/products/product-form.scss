@@ -11,4 +11,7 @@ p-message { display: block; margin-bottom: 12px; }
 @media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
 .img-zone { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 8px; border: 2px dashed transparent; border-radius: 8px; }
 .img-zone.drag { border-color: var(--app-primary, #D97757); }
+.preview-wrap { position: relative; display: inline-flex; }
+.preview-wrap.busy .preview { opacity: 0.5; }
+.upload-busy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: var(--app-text-secondary); }
 .preview { object-fit: cover; border-radius: 8px; border: 1px solid var(--app-border); }

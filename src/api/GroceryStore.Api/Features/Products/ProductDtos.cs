@@ -5,17 +5,20 @@ namespace GroceryStore.Api.Features.Products;
 
 public record ProductDto(long Id, string Code, string? Barcode, string Name, long CategoryId, string CategoryName, long UnitId, string UnitName,
     decimal SalePrice, int StockQty, bool TrackStock, int Version, DateTime CreatedAt, DateTime UpdatedAt, string ApprovalStatus, string? ImageUrl = null, string? ThumbUrl = null, string? ScaleCode = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] decimal? ScaleAmount = null);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] decimal? ScaleAmount = null,
+    DateTimeOffset? ImageExpiresAt = null, bool ImageUnavailable = false);
 
 /// <summary>Bản dành cho Admin: thêm giá nhập. Staff luôn nhận <see cref="ProductDto"/> (không có trường costPrice, BR-14).</summary>
 public record ProductAdminDto(long Id, string Code, string? Barcode, string Name, long CategoryId, string CategoryName, long UnitId, string UnitName,
     decimal SalePrice, int StockQty, bool TrackStock, int Version, DateTime CreatedAt, DateTime UpdatedAt, string ApprovalStatus, decimal? CostPrice,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? CreatedByName = null, string? ImageUrl = null, string? ThumbUrl = null, string? ScaleCode = null, decimal? ScaleAmount = null)
-    : ProductDto(Id, Code, Barcode, Name, CategoryId, CategoryName, UnitId, UnitName, SalePrice, StockQty, TrackStock, Version, CreatedAt, UpdatedAt, ApprovalStatus, ImageUrl, ThumbUrl, ScaleCode, ScaleAmount);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? CreatedByName = null, string? ImageUrl = null, string? ThumbUrl = null, string? ScaleCode = null, decimal? ScaleAmount = null,
+    DateTimeOffset? ImageExpiresAt = null, bool ImageUnavailable = false)
+    : ProductDto(Id, Code, Barcode, Name, CategoryId, CategoryName, UnitId, UnitName, SalePrice, StockQty, TrackStock, Version, CreatedAt, UpdatedAt, ApprovalStatus, ImageUrl, ThumbUrl, ScaleCode, ScaleAmount, ImageExpiresAt, ImageUnavailable);
 
 /// <summary>Dòng của GET /api/products/mine: không có giá nhập, thêm lý do từ chối.</summary>
 public record MyProductDto(long Id, string Code, string? Barcode, string Name, long CategoryId, string CategoryName, long UnitId, string UnitName,
-    decimal SalePrice, int StockQty, bool TrackStock, int Version, DateTime CreatedAt, DateTime UpdatedAt, string ApprovalStatus, string? RejectReason, string? CreatedByName, string? ImageUrl, string? ThumbUrl);
+    decimal SalePrice, int StockQty, bool TrackStock, int Version, DateTime CreatedAt, DateTime UpdatedAt, string ApprovalStatus, string? RejectReason, string? CreatedByName, string? ImageUrl, string? ThumbUrl,
+    DateTimeOffset? ImageExpiresAt, bool ImageUnavailable);
 
 public record WarningDto(string Code, string Message,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] long? ProductId = null,
@@ -34,11 +37,13 @@ public static class ProductMapper
     public static string? ImageUrl(Product p) => p.ImagePath is null ? null : $"/api/products/{p.Id}/image?size=full&v={Path.GetFileNameWithoutExtension(p.ImagePath)}";
     public static string? ThumbUrl(Product p) => p.ImageThumbPath is null ? null : $"/api/products/{p.Id}/image?size=thumb&v={Path.GetFileNameWithoutExtension(p.ImagePath)}";
 
-    public static ProductDto ToDto(Product p, string categoryName, string unitName, bool includeCost, string? createdByName = null) => includeCost
+    public static ProductDto ToDto(Product p, string categoryName, string unitName, bool includeCost, ImageRef img, string? createdByName = null) => includeCost
         ? new ProductAdminDto(p.Id, p.Code, p.Barcode, p.Name, p.CategoryId, categoryName, p.UnitId, unitName, p.SalePrice, p.StockQty, p.TrackStock,
-            p.Version, p.CreatedAt, p.UpdatedAt, p.ApprovalStatus.ToString(), p.CostPrice, createdByName, ImageUrl(p), ThumbUrl(p), p.ScaleCode)
+            p.Version, p.CreatedAt, p.UpdatedAt, p.ApprovalStatus.ToString(), p.CostPrice, createdByName, img.ImageUrl, img.ThumbUrl, p.ScaleCode,
+            ImageExpiresAt: img.ImageExpiresAt, ImageUnavailable: img.ImageUnavailable)
         : new ProductDto(p.Id, p.Code, p.Barcode, p.Name, p.CategoryId, categoryName, p.UnitId, unitName, p.SalePrice, p.StockQty, p.TrackStock,
-            p.Version, p.CreatedAt, p.UpdatedAt, p.ApprovalStatus.ToString(), ImageUrl(p), ThumbUrl(p), p.ScaleCode);
+            p.Version, p.CreatedAt, p.UpdatedAt, p.ApprovalStatus.ToString(), img.ImageUrl, img.ThumbUrl, p.ScaleCode,
+            ImageExpiresAt: img.ImageExpiresAt, ImageUnavailable: img.ImageUnavailable);
 }
 
 public static class ProductRules

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grocery_mobile/core/api_client.dart';
 import 'package:grocery_mobile/core/models.dart';
@@ -32,14 +33,16 @@ Future<void> pumpSheet(
   bool priceOnly = false,
   void Function(int)? onAdd,
 }) => t.pumpWidget(
-  MaterialApp(
-    theme: buildAppTheme(),
-    home: Scaffold(
-      body: ResultSheet(
-        result: r,
-        priceOnly: priceOnly,
-        canCreate: true,
-        onAdd: onAdd,
+  ProviderScope(
+    child: MaterialApp(
+      theme: buildAppTheme(),
+      home: Scaffold(
+        body: ResultSheet(
+          result: r,
+          priceOnly: priceOnly,
+          canCreate: true,
+          onAdd: onAdd,
+        ),
       ),
     ),
   ),

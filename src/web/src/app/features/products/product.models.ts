@@ -20,6 +20,8 @@ export interface Product {
   createdByName?: string | null;
   imageUrl?: string | null;
   thumbUrl?: string | null;
+  imageExpiresAt?: string | null;
+  imageUnavailable?: boolean;
   scaleCode?: string | null;
   /** Chỉ có ở kết quả giải mã tem cân (lookup) */
   scaleAmount?: number;

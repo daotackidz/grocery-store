@@ -15,7 +15,7 @@ using Npgsql;
 
 namespace GroceryStore.Api.Tests.Support;
 
-public sealed class TestApp(string connectionString, bool seed) : WebApplicationFactory<Program>
+public sealed class TestApp(string connectionString, bool seed, IDictionary<string, string?>? extra = null) : WebApplicationFactory<Program>
 {
     public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), "grocery-test-" + Guid.NewGuid().ToString("N"));
     public const string JwtKey = "test-signing-key-0123456789-abcdefghijklmnop";
@@ -23,14 +23,18 @@ public sealed class TestApp(string connectionString, bool seed) : WebApplication
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+        builder.ConfigureAppConfiguration((_, config) =>
         {
-            ["ConnectionStrings:Default"] = connectionString,
-            ["Database:Migrate"] = "true",
-            ["Seed:Dev"] = seed ? "true" : "false",
-            ["Jwt:Key"] = JwtKey,
-            ["Storage:RootPath"] = StorageRoot,
-        }));
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Default"] = connectionString,
+                ["Database:Migrate"] = "true",
+                ["Seed:Dev"] = seed ? "true" : "false",
+                ["Jwt:Key"] = JwtKey,
+                ["Storage:RootPath"] = StorageRoot,
+            });
+            if (extra is not null) config.AddInMemoryCollection(extra);
+        });
         builder.ConfigureServices(services =>
         {
             services.AddControllers().AddApplicationPart(typeof(TestController).Assembly);
@@ -45,11 +49,12 @@ public abstract class ApiTestBase(PostgresFixture pg, bool seed = true) : IAsync
     protected TestApp App = null!;
     protected string ConnectionString = null!;
     protected HttpClient Client = null!;
+    protected virtual IDictionary<string, string?>? ExtraConfig => null;
 
     public async Task InitializeAsync()
     {
         ConnectionString = await pg.CreateDatabaseAsync();
-        App = new TestApp(ConnectionString, seed);
+        App = new TestApp(ConnectionString, seed, ExtraConfig);
         Client = App.CreateClient();
     }
 

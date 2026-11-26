@@ -2,6 +2,7 @@ using GroceryStore.Api.Data;
 using GroceryStore.Api.Domain;
 using GroceryStore.Api.Infrastructure;
 using GroceryStore.Api.Infrastructure.Audit;
+using GroceryStore.Api.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,22 +14,13 @@ namespace GroceryStore.Api.Features.Products;
 [Authorize]
 [RequireStore]
 [Route("api/products/{id:long}/image")]
-public class ProductImageController(AppDbContext db, ICurrentStore store, AuditContext audit, IConfiguration config, ILogger<ProductImageController> log) : ControllerBase
+public class ProductImageController(AppDbContext db, ICurrentStore store, AuditContext audit, IImageStorage storage, ImageLinks images, ILogger<ProductImageController> log) : ControllerBase
 {
     private const long MaxBytes = 5 * 1024 * 1024;
     private const int FullSide = 1024, ThumbSide = 200;
     private const long MaxPixels = 50_000_000;
     private const string BadImage = "Ảnh tối đa 5 MB, chỉ JPEG/PNG/WebP.";
-
-    private string Root => Path.GetFullPath(config["Storage:RootPath"] ?? "./storage/product-images");
-
-    /// <summary>Chỉ ghép đường dẫn lấy từ DB, không bao giờ từ client; chặn thoát khỏi thư mục gốc.</summary>
-    private string Resolve(string relative)
-    {
-        var full = Path.GetFullPath(Path.Combine(Root, relative));
-        if (!full.StartsWith(Root + Path.DirectorySeparatorChar, StringComparison.Ordinal)) throw new ApiException(404, "NOT_FOUND");
-        return full;
-    }
+    private const string CacheControl = "private, max-age=31536000, immutable";
 
     private async Task<Product> LiveProductAsync(long id, CancellationToken ct)
     {
@@ -37,20 +29,43 @@ public class ProductImageController(AppDbContext db, ICurrentStore store, AuditC
         throw new NotFoundException(await db.Products.IgnoreQueryFilters(["tenant"]).AnyAsync(p => p.Id == id, ct));
     }
 
+    private async Task<Product> FindForReadAsync(long id, CancellationToken ct)
+    {
+        var product = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (product is null) throw new NotFoundException(await db.Products.IgnoreQueryFilters(["tenant"]).AnyAsync(p => p.Id == id, ct));
+        return product;
+    }
+
+    /// <summary>Khóa dòng rồi đọc lại giá trị mới nhất: hai yêu cầu song song cùng sản phẩm xử lý lần lượt, không để blob mồ côi.</summary>
+    private async Task LockAsync(Product product, CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"select 1 from products where id = {product.Id} for update", ct);
+        await db.Entry(product).ReloadAsync(ct);
+        if (db.Entry(product).State == EntityState.Detached) throw new NotFoundException();
+    }
+
+    /// <summary>Blob cũ chỉ xóa khi nằm ở kho đang bật; ảnh ổ đĩa khi bật Azure để nguyên.</summary>
+    private string?[] OldBlobs(Product product) =>
+        product.ImageStorage == images.Active ? [product.ImagePath, product.ImageThumbPath] : [];
+
     [HttpGet]
     [Audit("product.image.view", AuditGroup.Catalog, "Tải ảnh sản phẩm", OnSuccess = false)]
     public async Task<IActionResult> Download(long id, string? size, CancellationToken ct)
     {
         if (size is not (null or "full" or "thumb")) throw ApiException.Validation("size", "Kích thước ảnh phải là thumb hoặc full.");
-        var product = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
-        if (product is null) throw new NotFoundException(await db.Products.IgnoreQueryFilters(["tenant"]).AnyAsync(p => p.Id == id, ct));
-        var relative = size == "thumb" ? product.ImageThumbPath : product.ImagePath;
-        if (relative is null) throw new ApiException(404, "NOT_FOUND");
-        var path = Resolve(relative);
-        if (!System.IO.File.Exists(path)) throw new ApiException(404, "NOT_FOUND");
-        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
-        return PhysicalFile(path, "image/jpeg");
+        var product = await FindForReadAsync(id, ct);
+        if (!images.Has(product)) throw new ApiException(404, "NOT_FOUND");
+        var stream = await storage.OpenReadAsync(size == "thumb" ? product.ImageThumbPath! : product.ImagePath!, ct)
+            ?? throw new ApiException(404, "NOT_FOUND");
+        Response.Headers.CacheControl = CacheControl;
+        return File(stream, "image/jpeg");
     }
+
+    /// <summary>Link mới cho một sản phẩm (client gọi khi link SAS hết hạn).</summary>
+    [HttpGet("link")]
+    [Audit("product.image.view", AuditGroup.Catalog, "Tải ảnh sản phẩm", OnSuccess = false)]
+    public async Task<IActionResult> Link(long id, CancellationToken ct)
+        => Ok(images.For(await FindForReadAsync(id, ct)));
 
     [HttpPut, RequireProductPermission]
     [Audit("product.image.update", AuditGroup.Catalog, "Cập nhật ảnh sản phẩm")]
@@ -76,31 +91,46 @@ public class ProductImageController(AppDbContext db, ICurrentStore store, AuditC
             thumb = Encode(image, ThumbSide);
         }
 
-        var folder = $"{store.StoreId}/{id}";
         var name = Guid.NewGuid().ToString("N");
-        var fullRel = $"{folder}/{name}.jpg";
-        var thumbRel = $"{folder}/{name}_t.jpg";
-        var (oldFull, oldThumb) = (product.ImagePath, product.ImageThumbPath);
+        var fullKey = $"{store.StoreId}/{id}/{name}.jpg";
+        var thumbKey = $"{store.StoreId}/{id}/{name}_t.jpg";
 
-        // Ghi tệp trước, đổi cột sau, xóa tệp cũ sau commit: lỗi giữa chừng chỉ để lại tệp mồ côi.
-        Directory.CreateDirectory(Path.GetDirectoryName(Resolve(fullRel))!);
-        await System.IO.File.WriteAllBytesAsync(Resolve(fullRel), full, ct);
-        await System.IO.File.WriteAllBytesAsync(Resolve(thumbRel), thumb, ct);
+        // Ghi blob trước, đổi cột sau, xóa blob cũ sau commit: lỗi giữa chừng không để blob mồ côi và không đổi sản phẩm.
+        var fullSaved = false;
         try
         {
-            product.ImagePath = fullRel;
-            product.ImageThumbPath = thumbRel;
+            await storage.SaveAsync(fullKey, full, "image/jpeg", ct, CacheControl);
+            fullSaved = true;
+            await storage.SaveAsync(thumbKey, thumb, "image/jpeg", ct, CacheControl);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogWarning(e, "Không ghi được ảnh sản phẩm {ProductId} lên kho ảnh", id);
+            if (fullSaved) await DeleteQuietly(fullKey);
+            throw new ApiException(503, "IMAGE_STORAGE_UNAVAILABLE");
+        }
+
+        string?[] stale;
+        try
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await LockAsync(product, ct);
+            stale = OldBlobs(product);
+            product.ImagePath = fullKey;
+            product.ImageThumbPath = thumbKey;
+            product.ImageStorage = images.Active;
             db.Entry(product).Property(p => p.StockQty).IsModified = false;
             audit.Changes = new() { ["code"] = product.Code };
             await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
         }
         catch
         {
-            DeleteFiles(fullRel, thumbRel);
+            await DeleteQuietly(fullKey, thumbKey);
             throw;
         }
-        DeleteFiles(oldFull, oldThumb);
-        return Ok(new { imageUrl = ProductMapper.ImageUrl(product), thumbUrl = ProductMapper.ThumbUrl(product) });
+        await DeleteQuietly(stale);
+        return Ok(images.For(product));
     }
 
     [HttpDelete, RequireProductPermission]
@@ -109,16 +139,29 @@ public class ProductImageController(AppDbContext db, ICurrentStore store, AuditC
     {
         audit.Entity("Product", id);
         var product = await LiveProductAsync(id, ct);
-        var (oldFull, oldThumb) = (product.ImagePath, product.ImageThumbPath);
         audit.Changes = new() { ["code"] = product.Code };
-        if (oldFull is not null)
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await LockAsync(product, ct);
+        // Xóa blob trước trong khóa dòng: lỗi kho thì 503 và dòng sản phẩm không đổi (rollback), không để blob mồ côi.
+        try
+        {
+            foreach (var key in OldBlobs(product).Where(k => k is not null))
+                await storage.DeleteAsync(key!, ct);
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            log.LogWarning(e, "Không xóa được ảnh sản phẩm {ProductId} khỏi kho ảnh", id);
+            throw new ApiException(503, "IMAGE_STORAGE_UNAVAILABLE");
+        }
+        if (product.ImagePath is not null)
         {
             product.ImagePath = null;
             product.ImageThumbPath = null;
+            product.ImageStorage = null;
             db.Entry(product).Property(p => p.StockQty).IsModified = false;
             await db.SaveChangesAsync(ct);
-            DeleteFiles(oldFull, oldThumb);
         }
+        await tx.CommitAsync(ct);
         return NoContent();
     }
 
@@ -156,12 +199,12 @@ public class ProductImageController(AppDbContext db, ICurrentStore store, AuditC
         return data.ToArray();
     }
 
-    private void DeleteFiles(params string?[] relatives)
+    private async Task DeleteQuietly(params string?[] keys)
     {
-        foreach (var r in relatives.Where(r => r is not null))
+        foreach (var key in keys.Where(k => k is not null))
         {
-            try { System.IO.File.Delete(Resolve(r!)); }
-            catch (Exception e) { log.LogWarning(e, "Không xóa được tệp ảnh {Path}", r); }
+            try { await storage.DeleteAsync(key!, CancellationToken.None); }
+            catch (Exception e) { log.LogWarning(e, "Không xóa được ảnh {Key}", key); }
         }
     }
 }

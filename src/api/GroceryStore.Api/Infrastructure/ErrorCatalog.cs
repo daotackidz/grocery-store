@@ -44,6 +44,7 @@ public static class ErrorCatalog
         ["VALIDATION_FAILED"] = (422, "Dữ liệu không hợp lệ", "Một hoặc nhiều trường không hợp lệ."),
         ["PRODUCT_UNAVAILABLE"] = (422, "Sản phẩm không khả dụng", "Có sản phẩm không tồn tại hoặc đã bị xóa."),
         ["RESET_TOKEN_INVALID"] = (422, "Liên kết không hợp lệ", "Liên kết đặt lại mật khẩu không hợp lệ, đã được sử dụng hoặc đã hết hạn."),
+        ["IMAGE_STORAGE_UNAVAILABLE"] = (503, "Kho ảnh không khả dụng", "Chưa tải được ảnh, vui lòng thử lại."),
         ["INTERNAL"] = (500, "Lỗi hệ thống", "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau."),
     };
 

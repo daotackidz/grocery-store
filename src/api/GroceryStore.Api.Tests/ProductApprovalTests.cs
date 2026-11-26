@@ -14,7 +14,7 @@ public class ProductApprovalTests(PostgresFixture pg) : ApiTestBase(pg)
         {
             name,
             categoryId = await Scalar<long>("select c.id from categories c join stores s on s.id = c.store_id where s.store_code = 'TH01' and c.name = 'Đồ uống'"),
-            unitId = await Scalar<long>("select u.id from units u join stores s on s.id = u.store_id where s.store_code = 'TH01' and u.name = 'chai'"),
+            unitId = await Scalar<long>("select u.id from units u join stores s on s.id = u.store_id where s.store_code = 'TH01' and u.name = 'Chai'"),
             salePrice = 10000, costPrice = 6000, barcode,
         }, token, correlationId: cid);
 

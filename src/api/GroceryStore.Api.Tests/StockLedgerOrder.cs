@@ -18,7 +18,7 @@ public class StockLedgerOrder(PostgresFixture pg) : ApiTestBase(pg)
     {
         var token = await TokenForStoreAsync("admin", "TH01");
         var categoryId = await Scalar<long>("select c.id from categories c join stores s on s.id = c.store_id where s.store_code = 'TH01' and c.name = 'Đồ uống'");
-        var unitId = await Scalar<long>("select u.id from units u join stores s on s.id = u.store_id where s.store_code = 'TH01' and u.name = 'chai'");
+        var unitId = await Scalar<long>("select u.id from units u join stores s on s.id = u.store_id where s.store_code = 'TH01' and u.name = 'Chai'");
         var created = await Post("/api/products", new { name = "Thứ tự sổ " + Guid.NewGuid().ToString("N")[..6], categoryId, unitId, salePrice = 10000, stockQty = qty }, token);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         return (await Json(created)).GetProperty("product").GetProperty("id").GetInt64();

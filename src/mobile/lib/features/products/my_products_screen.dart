@@ -100,7 +100,11 @@ class _MyProductsScreenState extends ConsumerState<MyProductsScreen> {
           for (final p in shown)
             ListTile(
               key: Key('mine_row_${p.id}'),
-              leading: ProductImage(url: p.thumbUrl),
+              leading: ProductImage(
+                url: p.thumbUrl,
+                productId: p.id,
+                unavailable: p.imageUnavailable,
+              ),
               title: Text(p.name),
               isThreeLine: p.approvalStatus == 'Rejected',
               subtitle: Column(

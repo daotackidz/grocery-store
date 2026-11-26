@@ -119,9 +119,11 @@ void main() {
   testWidgets('ProductInfo: SP Pending có badge Chờ duyệt', (t) async {
     final p = Product.fromJson(item(4, 'Pending'));
     await t.pumpWidget(
-      MaterialApp(
-        theme: buildAppTheme(),
-        home: Scaffold(body: ProductInfo(product: p)),
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: Scaffold(body: ProductInfo(product: p)),
+        ),
       ),
     );
     expect(find.byKey(const Key('badge_pending')), findsOneWidget);

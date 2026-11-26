@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grocery_mobile/core/api_client.dart';
 import 'package:grocery_mobile/core/theme.dart';
@@ -261,14 +262,16 @@ void main() {
       final r = offlineLookup(s, '8934563138164', storeCode: 'TH01');
       var added = false;
       await t.pumpWidget(
-        MaterialApp(
-          theme: buildAppTheme(),
-          home: Scaffold(
-            body: ResultSheet(
-              result: r,
-              priceOnly: false,
-              canCreate: true,
-              onAdd: (_) => added = true,
+        ProviderScope(
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            home: Scaffold(
+              body: ResultSheet(
+                result: r,
+                priceOnly: false,
+                canCreate: true,
+                onAdd: (_) => added = true,
+              ),
             ),
           ),
         ),

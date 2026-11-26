@@ -18,13 +18,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fakes.dart';
 
 class FakePhoto implements PhotoSource {
-  FakePhoto({this.bytes, this.denied = false});
+  FakePhoto({this.bytes, this.denied = false, this.paths = const []});
   final Uint8List? bytes;
+  final List<String> paths;
+  var _n = 0;
   final bool denied;
   @override
-  Future<Uint8List?> pick({required bool camera}) async {
+  Future<PickedPhoto?> pick({required bool camera}) async {
     if (denied) throw PhotoPermissionDenied();
-    return bytes;
+    if (bytes == null) return null;
+    return PickedPhoto(bytes!, path: _n < paths.length ? paths[_n++] : null);
   }
 
   @override
@@ -244,10 +247,10 @@ void main() {
       );
     });
 
-    testWidgets('404 -> hình mẫu, không crash', (t) async {
+    testWidgets('404 -> Không có ảnh, không crash', (t) async {
       await pumpImg(t, '/api/products/6/image?size=thumb&v=x', 404);
       expect(
-        find.byKey(const Key('product_image_placeholder')),
+        find.byKey(const Key('product_image_unavailable')),
         findsOneWidget,
       );
       expect(t.takeException(), isNull);

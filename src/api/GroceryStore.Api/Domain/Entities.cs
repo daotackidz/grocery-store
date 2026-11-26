@@ -140,6 +140,7 @@ public class Product : BaseEntity, IStoreOwned, ISoftDelete
     public string? ScaleCode { get; set; }
     public string? ImagePath { get; set; }
     public string? ImageThumbPath { get; set; }
+    public string? ImageStorage { get; set; }
     public Guid? ClientRequestId { get; set; }
     public DateTime CatalogUpdatedAt { get; private set; }
     public bool IsLive { get; private set; }

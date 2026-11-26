@@ -12,7 +12,7 @@ public class ProductQuickCreateTests(PostgresFixture pg) : ApiTestBase(pg)
         Scalar<long>("select c.id from categories c join stores s on s.id = c.store_id where s.store_code = @s and c.name = 'Đồ uống'", ("s", store));
 
     private Task<long> UnitId(string store) =>
-        Scalar<long>("select u.id from units u join stores s on s.id = u.store_id where s.store_code = @s and u.name = 'chai'", ("s", store));
+        Scalar<long>("select u.id from units u join stores s on s.id = u.store_id where s.store_code = @s and u.name = 'Chai'", ("s", store));
 
     private async Task<HttpResponseMessage> Create(string token, Guid? requestId, string name = "Hàng tạo nhanh", string? barcode = null, string? cid = null) =>
         await Post("/api/products", new

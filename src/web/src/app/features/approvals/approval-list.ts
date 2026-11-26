@@ -64,7 +64,7 @@ export const CONFLICT_TEXT = 'Sản phẩm không ở trạng thái chờ duyệ
           <ng-template #body let-p>
             <tr>
               <td><p-tableCheckbox [value]="p" [ariaLabel]="'Chọn ' + p.name" /></td>
-              <td><button type="button" class="thumb" [disabled]="!p.imageUrl" [attr.aria-label]="'Xem ảnh ' + p.name" (click)="viewing.set(p)"><app-product-image [url]="p.thumbUrl" [size]="56" [alt]="p.name" /></button></td>
+              <td><button type="button" class="thumb" [disabled]="!p.imageUrl" [attr.aria-label]="'Xem ảnh ' + p.name" (click)="viewing.set(p)"><app-product-image [url]="p.thumbUrl" [productId]="p.id" [unavailable]="p.imageUnavailable" [size]="48" [alt]="p.name" /></button></td>
               <td>
                 <span class="name">{{ p.name }}</span>
                 @if (p.barcode) { <span class="barcode">{{ p.barcode }}</span> }
@@ -87,7 +87,7 @@ export const CONFLICT_TEXT = 'Sản phẩm không ở trạng thái chờ duyệ
       </div>
     </div>
     <p-dialog [visible]="!!viewing()" (visibleChange)="$event || viewing.set(null)" [modal]="true" [dismissableMask]="true" [header]="viewing()?.name ?? ''" [style]="{ width: '90vw', 'max-width': '520px' }">
-      <app-product-image [url]="viewing()?.imageUrl" [size]="440" [alt]="viewing()?.name ?? ''" />
+      <app-product-image [url]="viewing()?.imageUrl" [productId]="viewing()?.id" [unavailable]="viewing()?.imageUnavailable" [full]="true" [size]="440" [alt]="viewing()?.name ?? ''" />
     </p-dialog>
     <app-reject-dialog [target]="rejecting()" (closed)="rejecting.set(null)" (done)="onRejected($event)" />
   `,

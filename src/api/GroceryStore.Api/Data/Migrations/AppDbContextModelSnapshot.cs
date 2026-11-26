@@ -546,6 +546,11 @@ namespace GroceryStore.Api.Data.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("image_path");
 
+                    b.Property<string>("ImageStorage")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("image_storage");
+
                     b.Property<string>("ImageThumbPath")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
@@ -685,6 +690,8 @@ namespace GroceryStore.Api.Data.Migrations
                             t.HasCheckConstraint("ck_products_deleted", "is_deleted = (deleted_at is not null)");
 
                             t.HasCheckConstraint("ck_products_image", "(image_path is null) = (image_thumb_path is null)");
+
+                            t.HasCheckConstraint("ck_products_image_storage", "(image_storage in ('Disk','Azure') and image_path is not null) or (image_storage is null and image_path is null)");
 
                             t.HasCheckConstraint("ck_products_sale_price", "sale_price >= 0 and sale_price = trunc(sale_price)");
 

@@ -14,7 +14,7 @@ public class InvoiceCreateTests(PostgresFixture pg) : ApiTestBase(pg)
     {
         var token = await TokenForStoreAsync("admin", store);
         var categoryId = await Scalar<long>("select c.id from categories c join stores s on s.id = c.store_id where s.store_code = @s and c.name = 'Đồ uống'", ("s", store));
-        var unitId = await Scalar<long>("select u.id from units u join stores s on s.id = u.store_id where s.store_code = @s and u.name = 'chai'", ("s", store));
+        var unitId = await Scalar<long>("select u.id from units u join stores s on s.id = u.store_id where s.store_code = @s and u.name = 'Chai'", ("s", store));
         var created = await Post("/api/products", new { name, categoryId, unitId, salePrice = price, stockQty = qty, trackStock = track }, token);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         return (await Json(created)).GetProperty("product").GetProperty("id").GetInt64();

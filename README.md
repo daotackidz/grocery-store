@@ -78,3 +78,9 @@ src/api | src/web | src/mobile   (agent tạo ở GĐ0)
 - Subagent không gọi được nhau: phiên chính điều phối qua `/kickoff` và `/sprint`, agent trao đổi với nhau qua file trong `docs/`.
 - Tester chỉ đọc và ghi bug, không sửa code; mật khẩu DB trong dự án chỉ dùng cho dev.
 - Mỗi sprint giới hạn 3 vòng sửa lỗi để tránh tốn token. Còn Blocker thì Claude dừng lại hỏi bạn.
+
+## 8. Lưu trữ ảnh sản phẩm
+- Mặc định (không có chuỗi kết nối Azure): ảnh lưu ổ đĩa tại `Storage:RootPath` (mặc định `./storage/product-images`).
+- Có `Storage:Azure:ConnectionString`: dùng Azure Blob, container `Storage:Azure:Container` (mặc định `product-images`), tự tạo nếu chưa có, luôn riêng tư.
+- Không ghi chuỗi kết nối vào file trong repo. Dev: `dotnet user-secrets set "Storage:Azure:ConnectionString" "<chuỗi>" --project src/api/GroceryStore.Api`. Máy chủ: biến môi trường `Storage__Azure__ConnectionString`.
+- Thử cục bộ bằng Azurite (không chạy mặc định): `docker compose --profile azurite up -d azurite`, rồi đặt chuỗi kết nối mặc định của Azurite là `UseDevelopmentStorage=true` qua user-secrets như trên.

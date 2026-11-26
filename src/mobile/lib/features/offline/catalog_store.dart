@@ -39,11 +39,13 @@ class CatalogItem {
     this.scaleCode,
     this.approvalStatus,
     this.thumbUrl,
+    this.imageUnavailable = false,
   });
 
   final int id, unitId;
   final String code, name, unitName;
   final String? barcode, scaleCode, approvalStatus, thumbUrl;
+  final bool imageUnavailable;
   final num salePrice;
 
   factory CatalogItem.fromJson(Map<String, dynamic> j) => CatalogItem(
@@ -57,6 +59,7 @@ class CatalogItem {
     salePrice: j['salePrice'] as num,
     approvalStatus: j['approvalStatus'] as String?,
     thumbUrl: j['thumbUrl'] as String?,
+    imageUnavailable: (j['imageUnavailable'] as bool?) ?? false,
   );
 
   Map<String, dynamic> toJson() => {
@@ -70,6 +73,7 @@ class CatalogItem {
     'salePrice': salePrice,
     'approvalStatus': approvalStatus,
     'thumbUrl': thumbUrl,
+    'imageUnavailable': imageUnavailable,
   };
 }
 

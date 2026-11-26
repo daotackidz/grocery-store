@@ -144,6 +144,7 @@ class Product {
     this.rejectReason,
     this.thumbUrl,
     this.imageUrl,
+    this.imageUnavailable = false,
     this.scaleCode,
     this.scaleAmount,
   });
@@ -151,6 +152,7 @@ class Product {
   final int id, categoryId, unitId, version;
   final String code, name, categoryName, unitName;
   final String? barcode, approvalStatus, rejectReason, thumbUrl, imageUrl;
+  final bool imageUnavailable;
   final String? scaleCode;
 
   /// Chỉ có khi kết quả là giải mã tem cân: thành tiền theo tem.
@@ -177,6 +179,7 @@ class Product {
     rejectReason: j['rejectReason'] as String?,
     thumbUrl: j['thumbUrl'] as String?,
     imageUrl: j['imageUrl'] as String?,
+    imageUnavailable: (j['imageUnavailable'] as bool?) ?? false,
     scaleCode: j['scaleCode'] as String?,
     scaleAmount: j['scaleAmount'] as num?,
   );

@@ -8,6 +8,9 @@
 .tnum-l { font-variant-numeric: tabular-nums; font-weight: 600; }
 .name-cell { white-space: normal !important; min-width: 200px; max-width: 320px; }
 .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; }
+/* BUG-046: host inline-flex nằm trong dòng chữ nên cộng khoảng trắng dưới ảnh; ô ảnh 48 + padding 4+4 = 56 */
+.img-cell { padding-top: 4px !important; padding-bottom: 4px !important; line-height: 0; }
+.img-cell app-product-image { display: flex; width: 48px; height: 48px; }
 .pending-tag { display: inline-block; margin-top: 2px; }
 .barcode { display: block; font-size: 12px; line-height: 16px; color: var(--app-text-muted); }
 /* BUG-029/031: <= 1400 px ẩn Danh mục, Đơn vị để cột Hành động luôn thấy đủ */

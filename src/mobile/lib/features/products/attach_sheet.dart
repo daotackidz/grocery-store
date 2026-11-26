@@ -165,7 +165,11 @@ class _AttachSheetState extends ConsumerState<AttachSheet> {
                               key: Key('attach_item_${p.id}'),
                               selected: p.id == widget.preselectId,
                               enabled: p.barcode == null && !_busy,
-                              leading: ProductImage(url: p.thumbUrl),
+                              leading: ProductImage(
+                                url: p.thumbUrl,
+                                productId: p.id,
+                                unavailable: p.imageUnavailable,
+                              ),
                               title: Text(p.name),
                               subtitle: Text(
                                 p.barcode == null
