@@ -11,3 +11,4 @@ build/
 .claude/settings.local.json
 docs/test-evidence/*.png
 storage/
+deploy/local/logs/
