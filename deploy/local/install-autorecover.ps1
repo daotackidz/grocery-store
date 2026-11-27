@@ -6,8 +6,9 @@ if ($Uninstall) {
   Write-Host 'Đã gỡ 2 task'; return
 }
 $user = "$env:USERDOMAIN\$env:USERNAME"
-$ps = 'powershell.exe'
-$common = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File'
+$ps = 'conhost.exe'
+# -WindowStyle Hidden vẫn chớp cửa sổ khi Task Scheduler chạy; conhost --headless chạy PowerShell không hiện cửa sổ.
+$common = '--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File'
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15)
 
