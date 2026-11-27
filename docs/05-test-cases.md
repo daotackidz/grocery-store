@@ -749,3 +749,16 @@ Ghi chú: PUT ảnh đầu tiên trong phiên trả 503 một lần (khởi đ�
 | D09-16 | Web: đăng nhập Staff qua form, đăng nhập root qua form | Chưa chạy (xem ghi chú) |
 | D09-17 | flutter test integration_test | Không chạy (sẽ cài đè app release/xóa dữ liệu app đang đăng nhập) |
 Ghi chú: web đăng nhập bằng token phiên của test_admin1 (do mật khẩu không được đưa vào lệnh trình duyệt). Quét QR bằng camera/ảnh chưa chạy trên prod, chỉ nhập mã.
+
+## D-10 hồi quy production (2026-11-27)
+| ID | Mô tả | Kết quả |
+|---|---|---|
+| D10-01 | App: tick Ghi nhớ, đăng nhập, đăng xuất: tên + mật khẩu tự điền, tick sẵn | Pass |
+| D10-02 | App: bỏ tick, đăng nhập, đăng xuất: trống | Pass |
+| D10-03 | App: force-stop mở lại vẫn giữ phiên | Pass |
+| D10-04 | Web: tick, đăng xuất: tên tự điền, mật khẩu trống; bỏ tick: trống | Pass |
+| D10-05 | Web: mật khẩu không có trong localStorage/sessionStorage/cookie | Pass |
+| D10-06 | Header bảo mật đủ trên `/` | Pass |
+| D10-07 | Trang sản phẩm: không lỗi CSP, ảnh SAS Azure hiển thị | Fail (BUG-050) |
+| D10-08 | In tem QR: xem trước, nút In | Pass |
+| D10-09 | Admin buộc đổi mật khẩu lần đầu qua web | Pass |

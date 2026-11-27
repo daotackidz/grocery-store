@@ -8,9 +8,13 @@ import '../features/offline/offline_state.dart';
 import '../features/products/product_image.dart' show ImageCache2;
 import 'api_client.dart';
 import 'models.dart';
+import 'remember_store.dart';
 import 'token_store.dart';
 
 final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
+final rememberStoreProvider = Provider<RememberStore>(
+  (ref) => SecureRememberStore(),
+);
 
 final apiProvider = Provider<Dio>((ref) {
   final auth = ref.read(authProvider.notifier);
@@ -125,6 +129,9 @@ class AuthNotifier extends Notifier<AuthState> {
           'confirmPassword': confirm,
         },
       );
+      try {
+        await ref.read(rememberStoreProvider).updatePassword(next);
+      } catch (_) {}
       final d = res.data;
       if (d is Map<String, dynamic> && d['accessToken'] != null) {
         await setSession(AuthSession.fromJson(d));

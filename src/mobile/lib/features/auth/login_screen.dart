@@ -18,6 +18,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _pass = TextEditingController();
   bool _hide = true, _busy = false;
   String? _error;
+  bool _remember = false, _autofilled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemembered();
+  }
+
+  Future<void> _loadRemembered() async {
+    try {
+      final r = await ref.read(rememberStoreProvider).read();
+      if (r == null || !mounted) return;
+      setState(() {
+        _user.text = r.username;
+        _pass.text = r.password;
+        _remember = true;
+        _autofilled = r.password.isNotEmpty;
+      });
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -35,11 +55,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _busy = true;
       _error = null;
     });
+    final store = ref.read(rememberStoreProvider);
+    final username = _user.text.trim(), password = _pass.text;
+    final remember = _remember, autofilled = _autofilled;
     try {
-      await ref
-          .read(authProvider.notifier)
-          .login(_user.text.trim(), _pass.text);
+      await ref.read(authProvider.notifier).login(username, password);
+      try {
+        remember ? await store.save(username, password) : await store.clear();
+      } catch (_) {}
     } on ApiException catch (e) {
+      if (e.code == 'AUTH_INVALID' && autofilled) {
+        try {
+          await store.clearPassword();
+        } catch (_) {}
+        if (mounted) {
+          setState(() {
+            _pass.clear();
+            _autofilled = false;
+          });
+        }
+      }
       if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -93,6 +128,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     key: const Key('login_password'),
                     controller: _pass,
                     obscureText: _hide,
+                    onChanged: (_) => _autofilled = false,
                     onSubmitted: (_) => _submit(),
                     decoration: InputDecoration(
                       labelText: 'Mật khẩu',
@@ -108,7 +144,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
+                  CheckboxListTile(
+                    key: const Key('login_remember'),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: const Text('Ghi nhớ tài khoản'),
+                    value: _remember,
+                    onChanged: (v) => setState(() => _remember = v ?? false),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   if (_error != null)
                     ErrorBox(key: const Key('login_error'), message: _error!),
                   FilledButton(
