@@ -248,6 +248,25 @@ Hiện trạng: `deploy/docker-compose.prod.yml` có `restart: unless-stopped` c
 
 **Đã verify 2026-11-27**: PowerShell parse sạch cả 3 file; `start.ps1 -NoBuild` chạy lặp, `/health` = 200 (local và qua Funnel); `healthcheck.ps1` khi ổn ghi `OK local=200 funnel=200`; `docker stop grocery-prod-caddy-1` rồi `healthcheck.ps1` ghi `LOI local=False` > `compose up -d` > local = 200, Funnel = 200. Chưa verify (cần chủ dự án): Scheduled Task thật, Docker crash, khởi động lại máy.
 
+**Hướng dẫn vận hành (chủ dự án)** – chạy trong PowerShell tại `d:\Project\grocery-store`:
+
+1. Cài tự phục hồi (một lần):
+   `powershell -ExecutionPolicy Bypass -File deploy\local\install-autorecover.ps1`
+2. Kiểm tra đã cài: `Get-ScheduledTask -TaskName 'GroceryProd-*' | Select TaskName, State` → 2 dòng `Ready`.
+3. Thử ngay không cần khởi động lại: `Start-ScheduledTask -TaskName GroceryProd-Health`, rồi xem log mới nhất trong `deploy\local\logs\health-*.log` có dòng `OK local=200 funnel=200`.
+4. Thử thật: khởi động lại máy, đăng nhập Windows, đợi khoảng 2–3 phút, mở `https://hoannm1.tail833803.ts.net/health` → `{"status":"ok"}` hoặc 200; log khởi động ở `deploy\local\logs\start-*.log`.
+5. Bật tay khi cần: `powershell -ExecutionPolicy Bypass -File deploy\local\start.ps1 -NoBuild` (sau khi đổi code web thì bỏ `-NoBuild` để build lại).
+6. Dừng bảo trì: tạm tắt kiểm tra `Disable-ScheduledTask -TaskName GroceryProd-Health`, rồi `deploy\local\stop.ps1`; xong thì `start.ps1 -NoBuild` và `Enable-ScheduledTask -TaskName GroceryProd-Health` (nếu không tắt, healthcheck sẽ tự bật lại server trong 5 phút).
+7. Gỡ: `powershell -ExecutionPolicy Bypass -File deploy\local\install-autorecover.ps1 -Uninstall`.
+
+| Hiện tượng | Xem | Cách xử lý |
+|---|---|---|
+| App/web báo mất kết nối | `health-*.log` | Máy có ngủ/tắt không; chạy `start.ps1 -NoBuild` |
+| Log ghi lỗi liên tục, không tự sửa | `logs\health-state.txt` (đã quá 3 lần) | Mở Docker Desktop xem container; sửa xong chạy `start.ps1 -NoBuild` (bộ đếm tự về 0 khi OK) |
+| `local=200` nhưng `funnel` lỗi | `tailscale status` | Tailscale đã đăng nhập chưa; `tailscale funnel --bg 8088` |
+| Docker chưa chạy sau khi bật máy | `start-*.log` ("chờ docker") | Mở Docker Desktop, chờ xong rồi chạy `start.ps1 -NoBuild` |
+| Ảnh sản phẩm lỗi | API log: `docker logs grocery-prod-api-1` | Kiểm tra `AZURE_STORAGE_CONNECTION_STRING` trong `deploy\local\.env`; luôn khởi động bằng `start.ps1` (script bỏ biến môi trường máy trùng tên) |
+
 **Rủi ro còn lại**: mất điện/tắt máy tay thì không tự lên; chưa đăng nhập Windows thì task không chạy (container `unless-stopped` vẫn tự lên nếu Docker engine chạy); mất mạng nhà; hỏng ổ đĩa (sao lưu volume `grocery_prod_pgdata`, mục 8); URL Funnel đổi nếu đổi tên máy/tailnet; Funnel giới hạn băng thông.
 
 ## Câu hỏi mở
