@@ -218,7 +218,7 @@ Gói sẵn sàng: `deploy/oracle/setup-vm.sh` (Docker + compose, swap 4G, iptabl
 
 ## 13. Phương án D: chạy production trên máy Windows + Tailscale Funnel (D-11, tạm thay Oracle)
 
-Đã chạy thử 2026-11-27: `docker compose ps` db healthy, api Up, `http://127.0.0.1:8088/health` = 200, `setup-status` = `needsSetup: true`. File: `deploy/local/docker-compose.local.yml` (override: image amd64, API bind `127.0.0.1:8088`, tắt Caddy, project `grocery-prod`, volume riêng `grocery_prod_pgdata`, DB không công bố cổng; không đụng `grocery-db` 5435 hay Postgres Windows), `deploy/local/start.ps1`, `stop.ps1`, `.env.example`.
+Đã chạy thử 2026-11-27: `docker compose ps` db healthy, api Up, `http://127.0.0.1:8088/health` = 200, `setup-status` = `needsSetup: true`. File: `deploy/local/docker-compose.local.yml` (override: image amd64, Caddy bind `127.0.0.1:8088` phục vụ web tĩnh `src/web/dist/web/browser` + proxy `/api`, `/health` tới `api:8080`, chặn `/scalar` `/openapi`, API không công bố cổng ra host, project `grocery-prod`, volume riêng `grocery_prod_pgdata`, DB không công bố cổng; không đụng `grocery-db` 5435 hay Postgres Windows), `deploy/local/start.ps1`, `stop.ps1`, `.env.example`.
 
 **Việc của chủ dự án**
 1. Cài Tailscale (tailscale.com/download/windows), đăng nhập (gói Personal miễn phí).
@@ -229,7 +229,7 @@ Gói sẵn sàng: `deploy/oracle/setup-vm.sh` (Docker + compose, swap 4G, iptabl
 6. Build APK: `flutter build apk --release --dart-define=API_URL=<URL funnel>`.
 7. Dừng: `deploy\local\stop.ps1` (`-Down` xóa container, dữ liệu vẫn nằm trong volume).
 
-**Cảnh báo**: máy phải bật, Docker Desktop chạy và có mạng; sleep/hibernate thì app mất kết nối. Tắt sleep khi cắm điện: Settings > System > Power > "When plugged in, put my device to sleep after" = Never (hoặc `powercfg /change standby-timeout-ac 0`). Container `restart: unless-stopped` tự lên khi Docker Desktop khởi động. Funnel chỉ dùng cổng 443/8443/10000 và có giới hạn băng thông; URL gắn với tên máy/tailnet (đổi là phải build lại APK). Web tĩnh chưa phục vụ ở phương án này (chỉ API; Caddy bị tắt).
+**Cảnh báo**: máy phải bật, Docker Desktop chạy và có mạng; sleep/hibernate thì app mất kết nối. Tắt sleep khi cắm điện: Settings > System > Power > "When plugged in, put my device to sleep after" = Never (hoặc `powercfg /change standby-timeout-ac 0`). Container `restart: unless-stopped` tự lên khi Docker Desktop khởi động. Funnel chỉ dùng cổng 443/8443/10000 và có giới hạn băng thông; URL gắn với tên máy/tailnet (đổi là phải build lại APK). Web (D-12): `start.ps1` chạy `npm run build` trước compose; web gọi API cùng origin (URL tương đối `/api`, không cần đổi code); đã verify qua Funnel: `/`, `/health`, `/dang-nhap`, `/api/auth/setup-status` = 200, `/scalar` và `/openapi` = 404.
 
 ## Câu hỏi mở
 

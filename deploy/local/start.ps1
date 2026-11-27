@@ -15,9 +15,13 @@ if (-not (Test-Path $envFile)) {
   Write-Host "Đã tạo $envFile"
 }
 $compose = @('compose','-f',(Join-Path $dir '..\docker-compose.prod.yml'),'-f',(Join-Path $dir 'docker-compose.local.yml'),'--env-file',$envFile)
+Push-Location (Join-Path $dir '..\..\src\web')
+if (-not (Test-Path node_modules)) { npm ci }
+npm run build
+Pop-Location
 docker @compose up -d --build
 for ($i = 0; $i -lt 40; $i++) {
-  try { if ((Invoke-WebRequest http://127.0.0.1:8088/health -UseBasicParsing).StatusCode -eq 200) { Write-Host 'API OK'; break } } catch { Start-Sleep 3 }
+  try { if ((Invoke-WebRequest http://127.0.0.1:8088/health -UseBasicParsing).StatusCode -eq 200) { Write-Host 'Web + API OK'; break } } catch { Start-Sleep 3 }
 }
 if (Get-Command tailscale -ErrorAction SilentlyContinue) {
   tailscale funnel --bg 8088

@@ -1,5 +1,5 @@
 # Override chạy production trên máy Windows (phương án D). Dùng cùng deploy/docker-compose.prod.yml.
-# Không Caddy/DuckDNS: Tailscale Funnel trỏ vào 127.0.0.1:8088.
+# Caddy phục vụ web tĩnh + proxy /api, /health tới api:8080 (HTTP thuần); Tailscale Funnel trỏ vào 127.0.0.1:8088.
 name: grocery-prod
 
 services:
@@ -10,10 +10,11 @@ services:
   api:
     platform: linux/amd64
     image: grocery-api:local-prod
-    ports:
-      - "127.0.0.1:8088:8080"
   caddy:
-    profiles: ["disabled"]
+    environment:
+      SITE_ADDRESS: "http://:80"
+    ports: !override
+      - "127.0.0.1:8088:80"
 
 volumes:
   grocery_prod_pgdata:

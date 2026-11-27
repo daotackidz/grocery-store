@@ -727,3 +727,25 @@ Nguồn đếm: không có az/khóa Azure và không bắt được HTTPS của 
 | Thư mục dữ liệu app | Lưu ý | `find` ảnh trong thư mục dữ liệu ra 8 tệp, đều trong `cache/` của image_picker/scaled (`100.png`, `99.png`, `scaled_*.jpg`, thư mục uuid), có từ các buổi test cũ (đều trước 13:46 hôm nay); trước và sau phiên đo danh sách y hệt, 4 lượt tải ảnh không sinh thêm tệp. Không phải đệm ảnh tải về |
 | TC-UC31-22 (app) | Ước tính | Quét lần đầu mỗi SP 1 lượt GET blob (ảnh nhỏ ở thẻ), quét lại trong phiên 0. Với 500 lượt quét/ngày: cận trên 500 x 30 = 15.000 lượt/tháng nếu mọi lượt là SP chưa đệm; thực tế thấp hơn nhiều vì SP bán chạy lặp lại (đệm 200 SP theo khóa blob, mất khi tắt app/đăng xuất). Cộng web 3.000 xem TC-UC31-22 trên: dưới 20.000 nếu đa số lượt quét trùng SP, có thể vượt ở cận trên |
 Ghi chú: PUT ảnh đầu tiên trong phiên trả 503 một lần (khởi động nguội kho Azure), thử lại 200 sau 0,24 s; chưa tái hiện, không ghi bug. Đã dọn: xóa ảnh và xóa mềm 2 SP test (SP000099, SP000100) qua API.
+
+## D-09 Hồi quy production local (2026-11-27, https://hoannm1.tail833803.ts.net, DB prod, dữ liệu tiền tố TEST-)
+| ID | Nội dung | Kết quả |
+|---|---|---|
+| D09-01 | HTTPS hợp lệ, /health 200; http:// cổng 80 trả 404 | Pass |
+| D09-02 | /scalar, /scalar/v1, /openapi/v1.json trả 404 (swagger trả index.html của SPA) | Pass |
+| D09-03 | Vào thẳng/F5 route SPA (/san-pham, /nhat-ky, /so-ton, /hoa-don, /nhan-vien, /cai-dat, /cho-duyet) không 404 | Pass |
+| D09-04 | Staff đăng nhập với X-Client Web: 403 "Tài khoản không có quyền truy cập web quản trị"; X-Client App: 200 | Pass (API; chưa thử qua form web) |
+| D09-05 | Root tạo Admin (mustChangePassword), Admin bị chặn 403 PASSWORD_CHANGE_REQUIRED đến khi đổi mật khẩu; Staff tương tự | Pass |
+| D09-06 | Phân quyền Staff: dashboard, audit, sổ tồn, admin/stores, staff, tạo SP, điều chỉnh tồn, xóa SP, hủy hóa đơn đều 403; Admin gọi admin/stores 403; không token 401 | Pass |
+| D09-07 | Danh mục, đơn vị (Chai/Gói/Lon/Kg), 5 sản phẩm; Staff không thấy giá nhập; trùng đơn vị bị chặn | Pass |
+| D09-08 | Điều chỉnh tồn (+30, -2), trùng tồn cũ 422; sổ tồn đủ Initial/Sale/SaleCancel/Adjust, qtyBefore/After khớp | Pass |
+| D09-09 | Hóa đơn (Staff, tiền mặt + chuyển khoản), gửi lại cùng clientRequestId trả 200 cùng hóa đơn, lệch giá 409 PRICE_CHANGED, hủy (Admin) hoàn tồn, hủy lần 2 409 | Pass |
+| D09-10 | Tra cứu theo barcode, TVV:code, 404; tìm kiếm không dấu; phân trang (5 SP, pageSize 2: 3 trang); in tem (QR TVV:SP...), SP có barcode 422 | Pass |
+| D09-11 | Nhật ký: ghi đủ success/failure/security.forbidden, staff.create, store.admin_assign... | Pass |
+| D09-12 | Ảnh (Azure ĐÃ cấu hình trên prod): PUT 200 link SAS hạn ~15 phút (st lùi 5), blob GET 200; thay ảnh xóa blob cũ (404); DELETE 204 xóa blob; file không phải ảnh / 6 MB ngẫu nhiên 422; không token 401; Staff cờ tắt 403 | Pass |
+| D09-13 | Web 1366 và 768: danh sách SP, sửa SP, tải ảnh lên rồi Lưu (PUT product + PUT image 200), ảnh hiện từ Azure, không tràn ngang, console không lỗi, không request 4xx/5xx | Pass |
+| D09-14 | App release (root): nhập mã barcode và TVV:SP000004, thẻ SP có ảnh Azure, giỏ, thanh toán tiền mặt (HD...0003, tiền thừa 13.000), tồn trừ đúng (47, 49) | Pass |
+| D09-15 | App thêm SP kèm ảnh từ thư viện: SP000006 Approved, ảnh lên Azure | Pass |
+| D09-16 | Web: đăng nhập Staff qua form, đăng nhập root qua form | Chưa chạy (xem ghi chú) |
+| D09-17 | flutter test integration_test | Không chạy (sẽ cài đè app release/xóa dữ liệu app đang đăng nhập) |
+Ghi chú: web đăng nhập bằng token phiên của test_admin1 (do mật khẩu không được đưa vào lệnh trình duyệt). Quét QR bằng camera/ảnh chưa chạy trên prod, chỉ nhập mã.
