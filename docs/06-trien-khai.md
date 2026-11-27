@@ -254,7 +254,7 @@ Hiện trạng: `deploy/docker-compose.prod.yml` có `restart: unless-stopped` c
    `powershell -ExecutionPolicy Bypass -File deploy\local\install-autorecover.ps1`
 2. Kiểm tra đã cài: `Get-ScheduledTask -TaskName 'GroceryProd-*' | Select TaskName, State` → 2 dòng `Ready`.
 3. Thử ngay không cần khởi động lại: `Start-ScheduledTask -TaskName GroceryProd-Health`, rồi xem log mới nhất trong `deploy\local\logs\health-*.log` có dòng `OK local=200 funnel=200`.
-4. Thử thật: khởi động lại máy, đăng nhập Windows, đợi khoảng 2–3 phút, mở `https://hoannm1.tail833803.ts.net/health` → `{"status":"ok"}` hoặc 200; log khởi động ở `deploy\local\logs\start-*.log`.
+4. Thử thật: khởi động lại máy, đăng nhập Windows, đợi khoảng 2–3 phút, mở `https://taphoavuive.basa-pauling.ts.net/health` → `{"status":"ok"}` hoặc 200; log khởi động ở `deploy\local\logs\start-*.log`.
 5. Bật tay khi cần: `powershell -ExecutionPolicy Bypass -File deploy\local\start.ps1 -NoBuild` (sau khi đổi code web thì bỏ `-NoBuild` để build lại).
 6. Dừng bảo trì: tạm tắt kiểm tra `Disable-ScheduledTask -TaskName GroceryProd-Health`, rồi `deploy\local\stop.ps1`; xong thì `start.ps1 -NoBuild` và `Enable-ScheduledTask -TaskName GroceryProd-Health` (nếu không tắt, healthcheck sẽ tự bật lại server trong 5 phút).
 7. Gỡ: `powershell -ExecutionPolicy Bypass -File deploy\local\install-autorecover.ps1 -Uninstall`.

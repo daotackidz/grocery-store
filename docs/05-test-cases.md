@@ -728,7 +728,7 @@ Nguồn đếm: không có az/khóa Azure và không bắt được HTTPS của 
 | TC-UC31-22 (app) | Ước tính | Quét lần đầu mỗi SP 1 lượt GET blob (ảnh nhỏ ở thẻ), quét lại trong phiên 0. Với 500 lượt quét/ngày: cận trên 500 x 30 = 15.000 lượt/tháng nếu mọi lượt là SP chưa đệm; thực tế thấp hơn nhiều vì SP bán chạy lặp lại (đệm 200 SP theo khóa blob, mất khi tắt app/đăng xuất). Cộng web 3.000 xem TC-UC31-22 trên: dưới 20.000 nếu đa số lượt quét trùng SP, có thể vượt ở cận trên |
 Ghi chú: PUT ảnh đầu tiên trong phiên trả 503 một lần (khởi động nguội kho Azure), thử lại 200 sau 0,24 s; chưa tái hiện, không ghi bug. Đã dọn: xóa ảnh và xóa mềm 2 SP test (SP000099, SP000100) qua API.
 
-## D-09 Hồi quy production local (2026-11-27, https://hoannm1.tail833803.ts.net, DB prod, dữ liệu tiền tố TEST-)
+## D-09 Hồi quy production local (2026-11-27, https://taphoavuive.basa-pauling.ts.net, DB prod, dữ liệu tiền tố TEST-)
 | ID | Nội dung | Kết quả |
 |---|---|---|
 | D09-01 | HTTPS hợp lệ, /health 200; http:// cổng 80 trả 404 | Pass |
