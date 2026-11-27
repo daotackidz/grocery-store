@@ -1,0 +1,19 @@
+# Override chạy production trên máy Windows (phương án D). Dùng cùng deploy/docker-compose.prod.yml.
+# Không Caddy/DuckDNS: Tailscale Funnel trỏ vào 127.0.0.1:8088.
+name: grocery-prod
+
+services:
+  db:
+    platform: linux/amd64
+    volumes:
+      - grocery_prod_pgdata:/var/lib/postgresql/data
+  api:
+    platform: linux/amd64
+    image: grocery-api:local-prod
+    ports:
+      - "127.0.0.1:8088:8080"
+  caddy:
+    profiles: ["disabled"]
+
+volumes:
+  grocery_prod_pgdata:

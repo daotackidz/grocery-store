@@ -216,6 +216,21 @@ Gói sẵn sàng: `deploy/oracle/setup-vm.sh` (Docker + compose, swap 4G, iptabl
 4. Nâng tài khoản Pay As You Go (vẫn 0đ nếu chỉ dùng tài nguyên Always Free, cần thẻ), thường dễ có chỗ hơn Free Tier thuần.
 5. Dự phòng: `VM.Standard.E2.1.Micro` (AMD, 1 GB) chỉ đủ DB + Caddy, không đủ API .NET; nếu kẹt lâu chuyển phương án B hoặc C (mục 3).
 
+## 13. Phương án D: chạy production trên máy Windows + Tailscale Funnel (D-11, tạm thay Oracle)
+
+Đã chạy thử 2026-11-27: `docker compose ps` db healthy, api Up, `http://127.0.0.1:8088/health` = 200, `setup-status` = `needsSetup: true`. File: `deploy/local/docker-compose.local.yml` (override: image amd64, API bind `127.0.0.1:8088`, tắt Caddy, project `grocery-prod`, volume riêng `grocery_prod_pgdata`, DB không công bố cổng; không đụng `grocery-db` 5435 hay Postgres Windows), `deploy/local/start.ps1`, `stop.ps1`, `.env.example`.
+
+**Việc của chủ dự án**
+1. Cài Tailscale (tailscale.com/download/windows), đăng nhập (gói Personal miễn phí).
+2. Admin console > DNS: bật MagicDNS và HTTPS Certificates; chủ tailnet mặc định có quyền bật Funnel (nếu không, thêm thuộc tính `funnel` trong Access controls).
+3. Chạy `powershell -File deploy\local\start.ps1` (đã chạy sẵn lần đầu: `deploy/local/.env` có JWT_KEY và mật khẩu DB ngẫu nhiên, đã gitignore). Script gọi `tailscale funnel --bg 8088` nếu có Tailscale; xem URL bằng `tailscale funnel status` (dạng `https://<máy>.<tailnet>.ts.net`).
+4. Sửa `deploy/local/.env`: `WEB_BASE_URL=<URL funnel>`; điền `AZURE_STORAGE_CONNECTION_STRING` (để trống thì ảnh lưu đĩa container); chạy lại `start.ps1`.
+5. Tạo tài khoản chủ (compose prod không seed): `POST <URL>/api/auth/setup` với header `X-Client: Web`, body theo `docs/04-api-contract.md`; chỉ chạy được một lần.
+6. Build APK: `flutter build apk --release --dart-define=API_URL=<URL funnel>`.
+7. Dừng: `deploy\local\stop.ps1` (`-Down` xóa container, dữ liệu vẫn nằm trong volume).
+
+**Cảnh báo**: máy phải bật, Docker Desktop chạy và có mạng; sleep/hibernate thì app mất kết nối. Tắt sleep khi cắm điện: Settings > System > Power > "When plugged in, put my device to sleep after" = Never (hoặc `powercfg /change standby-timeout-ac 0`). Container `restart: unless-stopped` tự lên khi Docker Desktop khởi động. Funnel chỉ dùng cổng 443/8443/10000 và có giới hạn băng thông; URL gắn với tên máy/tailnet (đổi là phải build lại APK). Web tĩnh chưa phục vụ ở phương án này (chỉ API; Caddy bị tắt).
+
 ## Câu hỏi mở
 
 Đã chốt: Q-D7, Q-D1 (phương án A), Q-D3 (không bắt buộc dữ liệu tại VN), Q-D4 (APK trực tiếp, đã có tài khoản Play), Q-D5 (DuckDNS + Caddy, mục 3.1), Q-D6 (dùng chung `grocerystoreimg7k3`). Q-D2 đã bỏ (API có `/health`).
