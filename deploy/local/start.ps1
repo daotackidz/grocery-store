@@ -14,6 +14,8 @@ if (-not (Test-Path $envFile)) {
   Set-Content -Path $envFile -Value $t -NoNewline
   Write-Host "Đã tạo $envFile"
 }
+# Biến môi trường máy (nếu có) sẽ đè .env khi compose nội suy; xóa trong phiên này để dùng giá trị trong .env.
+Remove-Item Env:AZURE_STORAGE_CONNECTION_STRING, Env:AZURE_STORAGE_CONTAINER -ErrorAction SilentlyContinue
 $compose = @('compose','-f',(Join-Path $dir '..\docker-compose.prod.yml'),'-f',(Join-Path $dir 'docker-compose.local.yml'),'--env-file',$envFile)
 Push-Location (Join-Path $dir '..\..\src\web')
 if (-not (Test-Path node_modules)) { npm ci }
