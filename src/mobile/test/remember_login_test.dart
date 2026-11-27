@@ -80,7 +80,9 @@ void main() {
     expect(_text(tester, 'login_password'), 'secret1');
     expect(
       tester
-          .widget<CheckboxListTile>(find.byKey(const Key('login_remember')))
+          .widget<Checkbox>(find.descendant(
+              of: find.byKey(const Key('login_remember')),
+              matching: find.byType(Checkbox)))
           .value,
       true,
     );

@@ -144,13 +144,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ),
-                  CheckboxListTile(
-                    key: const Key('login_remember'),
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: const Text('Ghi nhớ tài khoản'),
-                    value: _remember,
-                    onChanged: (v) => setState(() => _remember = v ?? false),
+                  const SizedBox(height: AppSpacing.xs),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: InkWell(
+                      key: const Key('login_remember'),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => setState(() => _remember = !_remember),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: Checkbox(
+                                value: _remember,
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                                visualDensity: VisualDensity.compact,
+                                onChanged: (v) =>
+                                    setState(() => _remember = v ?? false),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            const Text('Ghi nhớ tài khoản'),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   if (_error != null)

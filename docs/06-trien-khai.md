@@ -231,6 +231,49 @@ Gói sẵn sàng: `deploy/oracle/setup-vm.sh` (Docker + compose, swap 4G, iptabl
 
 **Cảnh báo**: máy phải bật, Docker Desktop chạy và có mạng; sleep/hibernate thì app mất kết nối. Tắt sleep khi cắm điện: Settings > System > Power > "When plugged in, put my device to sleep after" = Never (hoặc `powercfg /change standby-timeout-ac 0`). Container `restart: unless-stopped` tự lên khi Docker Desktop khởi động. Funnel chỉ dùng cổng 443/8443/10000 và có giới hạn băng thông; URL gắn với tên máy/tailnet (đổi là phải build lại APK). Web (D-12): `start.ps1` chạy `npm run build` trước compose; web gọi API cùng origin (URL tương đối `/api`, không cần đổi code); đã verify qua Funnel: `/`, `/health`, `/dang-nhap`, `/api/auth/setup-status` = 200, `/scalar` và `/openapi` = 404.
 
+## 14. Tự phục hồi production local (D-13, KẾ HOẠCH, chưa thực thi)
+
+Hiện trạng: `deploy/docker-compose.prod.yml` đã có `restart: unless-stopped` cho cả 4 service (dòng 8, 27, 44, 62) nên container chết hoặc Docker khởi động lại sẽ tự lên (trừ khi đã `docker stop`/`stop.ps1` thủ công). `start.ps1` chạy `npm run build` mỗi lần nên quá nặng cho tác vụ tự động; cần cờ `-NoBuild`.
+
+**Tình huống và cách xử lý**
+| Tình huống | Xử lý chính |
+|---|---|
+| Mất điện / khởi động lại / Windows Update restart | BIOS Restore on AC Power Loss; Docker Desktop tự chạy; Tailscale service; Task Scheduler `At startup` |
+| Mất mạng rồi có lại | Tailscale tự nối lại; health check định kỳ phát hiện Funnel rớt và chạy lại `funnel --bg` |
+| Docker Desktop crash | Health check thấy `docker info` lỗi thì khởi động lại Docker Desktop, chờ engine, `compose up -d` |
+| Container chết | `unless-stopped`; health check `compose up -d` nếu `/health` nội bộ lỗi |
+| Tailscale/Funnel rớt | health check: `tailscale funnel status` rỗng hoặc URL công khai lỗi thì `tailscale funnel --bg 8088` (lỗi tiếp thì `Restart-Service Tailscale`) |
+| Máy ngủ | Power plan: sleep/hibernate = Never khi cắm điện; tắt Fast Startup nếu thấy lỗi mạng sau boot |
+
+**Chọn cách chạy khi chưa đăng nhập Windows (Docker Desktop cần phiên người dùng)**
+- Phương án 1 (khuyến nghị): tự đăng nhập Windows (netplwiz hoặc Sysinternals Autologon, mật khẩu lưu dạng LSA secret) + Docker Desktop "Start Docker Desktop when you sign in" + khóa màn hình ngay sau đăng nhập (task chạy `rundll32 user32.dll,LockWorkStation`). Rủi ro: ai có máy vật lý và tắt/bật lại sẽ vào được phiên (bù bằng BitLocker/mã PIN BIOS, đặt máy nơi an toàn). Lưu ý: Windows Home không có chính sách netplwiz khi dùng tài khoản Microsoft; cần tắt "Require Windows Hello sign-in for Microsoft accounts" (Settings > Accounts > Sign-in options).
+- Phương án 2: không đăng nhập, Task Scheduler "Run whether user is logged on or not" + Docker engine chạy nền. Docker Desktop không hỗ trợ tốt cách này (cần WSL2 engine chạy dưới tài khoản); chỉ khả thi nếu bỏ Docker Desktop, cài Docker Engine trong WSL2 (đổi kiến trúc, ngoài phạm vi). Không khuyến nghị.
+
+**Script sẽ viết (deploy/local/)**
+- [ ] `start.ps1`: thêm tham số `-NoBuild` (bỏ `npm run build`/`npm ci`; dùng lại `dist` đã build) và ghi log (xem dưới).
+- [ ] `healthcheck.ps1`: chạy mỗi 5 phút. Thứ tự: `docker info` (lỗi thì mở lại Docker Desktop, chờ tối đa 3 phút) > `docker compose ps` (service nào không Up/healthy thì `up -d`) > GET `http://127.0.0.1:8088/health` > lấy URL công khai từ `tailscale funnel status` rồi GET `<URL>/health` (lỗi thì `funnel --bg 8088`, rồi restart service Tailscale). Giới hạn: tối đa 3 lần sửa liên tiếp rồi dừng và chỉ ghi log. Thành công thì ping healthchecks.io (URL đọc từ `.env` biến `HEALTHCHECK_PING_URL`, tùy chọn).
+- [ ] `install-autorecover.ps1` (chạy một lần, quyền Admin, có `-Uninstall`): tạo 2 task `GroceryProd-Start` (At startup + At log on, trễ 60 giây, gọi `start.ps1 -NoBuild`) và `GroceryProd-Health` (lặp 5 phút, `MultipleInstances=IgnoreNew`, `StartWhenAvailable`, chạy khi dùng pin); đặt `powercfg` standby/hibernate = 0 khi cắm điện; đặt Windows Update active hours; thêm Docker Desktop vào Run key nếu chưa có.
+- [ ] Log: `deploy/local/logs/recover-YYYYMMDD.log` (gitignore, giữ 14 ngày, không ghi bí mật; chỉ ghi trạng thái và mã HTTP).
+
+**Việc của chủ dự án (làm tay)**
+- [ ] BIOS/UEFI: "Restore on AC Power Loss" = Power On (tên khác nhau theo hãng); laptop thì để pin lắp sẵn, nên có UPS nhỏ.
+- [ ] Docker Desktop: Settings > General > "Start Docker Desktop when you sign in" bật; Tailscale: bật "Run unattended" (Preferences) để chạy như service trước khi đăng nhập.
+- [ ] Chọn và thực hiện phương án 1 (tự đăng nhập + khóa màn hình), bật BitLocker nếu có.
+- [ ] Windows Update: Settings > Windows Update > Advanced > Active hours (giờ cửa hàng mở, tối đa 18 giờ); cân nhắc Pause updates; chấp nhận restart đêm vì đã tự lên.
+- [ ] Đăng ký healthchecks.io (miễn phí, ping mỗi 5 phút, grace 10 phút, báo qua email/Telegram) hoặc UptimeRobot (miễn phí, giám sát `<URL funnel>/health` mỗi 5 phút từ bên ngoài); dán URL ping cho kỹ sư. Giá/hạn mức cần tra lại trước khi đăng ký.
+- [ ] Chạy `install-autorecover.ps1` bằng PowerShell Admin sau khi script được viết.
+
+**Verify từng mục (sau khi thực thi)**
+- [ ] Container: `docker kill grocery-prod-api-1` > trong 1 phút `docker compose ps` lại Up, `/health` = 200.
+- [ ] Docker crash: kết thúc tiến trình Docker Desktop > health check mở lại, `/health` = 200 trong 5 phút.
+- [ ] Funnel: `tailscale funnel reset` > trong 5 phút `funnel status` có lại, URL công khai `/health` = 200.
+- [ ] Mất mạng: tắt Wi-Fi 3 phút rồi bật > app truy cập lại được không cần thao tác.
+- [ ] Khởi động lại: `shutdown /r /t 0` > sau tối đa 5 phút URL công khai `/health` = 200, màn hình đã khóa.
+- [ ] Ngủ: `powercfg /query` standby AC = 0; để máy 30 phút không chạm.
+- [ ] Cảnh báo: dừng `grocery-prod-api-1` và `healthcheck` task > nhận email trong 15 phút.
+
+**Rủi ro còn lại**: mất điện kéo dài, mất mạng nhà, hỏng ổ đĩa (cần sao lưu volume `grocery_prod_pgdata` ra ngoài, mục 8); Windows Update lớn làm máy lâu lên; Docker Desktop cập nhật có thể hỏi tương tác; tự đăng nhập làm giảm bảo mật vật lý; URL Funnel đổi nếu đổi tên máy/tailnet; Funnel giới hạn băng thông; tắt máy bằng tay thì không tự lên (trừ khi BIOS đặt vậy).
+
 ## Câu hỏi mở
 
 Đã chốt: Q-D7, Q-D1 (phương án A), Q-D3 (không bắt buộc dữ liệu tại VN), Q-D4 (APK trực tiếp, đã có tài khoản Play), Q-D5 (DuckDNS + Caddy, mục 3.1), Q-D6 (dùng chung `grocerystoreimg7k3`). Q-D2 đã bỏ (API có `/health`).
