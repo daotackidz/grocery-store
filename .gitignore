@@ -12,3 +12,4 @@ build/
 docs/test-evidence/*.png
 storage/
 deploy/local/logs/
+release/
