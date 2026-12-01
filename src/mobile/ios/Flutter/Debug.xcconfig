@@ -1,1 +1,5 @@
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
 #include "Generated.xcconfig"
+
+// Xcode 27 lipo chỉ nhận 1 arch khi verify; máy Apple Silicon không cần x86_64 cho simulator
+EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64
