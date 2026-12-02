@@ -59,6 +59,7 @@ void main() {
         }
         return json(404, {'code': 'NOT_FOUND'});
       }, photo: imgt.FakePhoto(bytes: imgt.png));
+      await openSellMode(t);
       await t.tap(find.byKey(const Key('manual_entry')));
       await t.pumpAndSettle();
       await t.enterText(find.byKey(const Key('manual_code')), '8935009922225');
@@ -119,6 +120,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      await openSellMode(t);
       await addItem(t);
       down = true;
       await t.tap(find.byKey(const Key('cart_bar_open')));

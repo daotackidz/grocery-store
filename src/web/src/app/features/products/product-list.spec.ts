@@ -79,6 +79,16 @@ describe('ProductList ô ảnh (FIX-033)', () => {
   });
 });
 
+describe('ProductList dòng phụ Danh mục · Đơn vị (BUG-052)', () => {
+  afterEach(() => localStorage.clear());
+
+  it('dưới tên có dòng phụ "Danh mục · Đơn vị" (hiện khi hai cột bị ẩn)', async () => {
+    const f = await setup([mk(1, null)]);
+    const sub = (f.nativeElement as HTMLElement).querySelector('tbody td.name-cell .meta-sub');
+    expect(sub?.textContent?.trim()).toBe('A · gói');
+  });
+});
+
 describe('ProductList tra cứu tem (BR-04)', () => {
   afterEach(() => localStorage.clear());
 

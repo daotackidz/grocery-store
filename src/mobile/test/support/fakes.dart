@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'package:grocery_mobile/core/token_store.dart';
 
@@ -94,4 +96,17 @@ class AsyncAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+/// App mở ở tab Sản phẩm, chế độ quét mặc định là Tra giá: chuyển sang bán hàng.
+Future<void> openSellMode(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('nav_sell')));
+  await t.pumpAndSettle();
+  await t.tap(
+    find.descendant(
+      of: find.byKey(const Key('mode_toggle')),
+      matching: find.text('Bán hàng'),
+    ),
+  );
+  await t.pumpAndSettle();
 }

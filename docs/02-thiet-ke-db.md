@@ -82,6 +82,7 @@ erDiagram
         varchar image_thumb_path
         uuid client_request_id
         timestamptz catalog_updated_at "mốc đồng bộ gia tăng"
+        date expiry_date "hạn sử dụng, null = không có hạn"
         boolean is_live "gen: chưa xóa và không Rejected"
     }
     invoices {
@@ -243,6 +244,7 @@ Unique `(store_id, id)` (đích FK tổng hợp). Unique một phần `uq_catego
 | image_thumb_path | varchar(300) | Y | | đường dẫn tương đối ảnh nhỏ 200 px |
 | client_request_id | uuid | Y | | idempotency khi tạo SP (BR-05b); null với dòng cũ/seed |
 | catalog_updated_at | timestamptz | N | clock_timestamp() | mốc đồng bộ gia tăng offline (mục 3.5), trigger tự đặt |
+| expiry_date | date | Y | null | hạn sử dụng (GĐ11, BR-74): NGÀY LỊCH Việt Nam, null = không có hạn. Check `ck_products_expiry_range`: `expiry_date is null or expiry_date between date '2000-01-01' and date '2099-12-31'`. Không index. Lý do không dùng timestamptz: mục 9d |
 | is_live | boolean | N | generated always as (`not is_deleted and approval_status <> 'Rejected'`) stored | "còn hiệu lực": tra cứu/bán/unique chỉ xét dòng này (BR-04d, BR-61). EF: `HasComputedColumnSql(..., stored: true)`, chỉ đọc |
 | is_deleted, deleted_at, deleted_by | | | false | như categories |
 | created_at, updated_at | timestamptz | N | now() | |
@@ -299,7 +301,7 @@ Quyết định: ảnh KHÔNG vào DB (BR-69); mỗi sản phẩm tối đa 1 �
 - Sản phẩm xóa mềm/Rejected: giữ nguyên tệp và cột (khôi phục/đối chiếu); dọn tệp mồ côi và tệp của SP đã xóa quá 12 tháng là việc thủ công sau MVP. Vòng 11: kho chính thức là Azure Blob Storage (BR-72), dev không có khóa Azure vẫn dùng ổ đĩa; hai nơi lưu dùng chung khóa `{store_id}/{product_id}/{guid}.jpg` qua lớp `IImageStorage`, DB thêm cột `image_storage` (mục 9c).
 
 ### 3.5 Đồng bộ gia tăng cho tra giá offline (UC-30, BR-65..68)
-Vấn đề: `updated_at` đổi cả khi chỉ trừ tồn (EF/SQL bán hàng), nên dùng làm mốc sẽ kéo lại hàng loạt sản phẩm sau mỗi lần bán. Giải pháp: cột riêng `catalog_updated_at`, chỉ đặt lại khi thay đổi một trường nằm trong danh mục offline (BR-65), bằng trigger `products_catalog_touch` (before update, `clock_timestamp()`): `name`, `sale_price`, `barcode`, `scale_code`, `unit_id`, `approval_status`, `is_deleted`, `image_thumb_path`. Bán hàng (chỉ đổi `stock_qty`), đổi giá nhập, đổi tồn, `version` không làm đổi mốc. Đổi tên đơn vị: trigger `units_touch_products` (after update of name trên `units`) đặt lại mốc cho các sản phẩm dùng đơn vị đó. Danh mục (category) không có trong gói offline nên không cần.
+Vấn đề: `updated_at` đổi cả khi chỉ trừ tồn (EF/SQL bán hàng), nên dùng làm mốc sẽ kéo lại hàng loạt sản phẩm sau mỗi lần bán. Giải pháp: cột riêng `catalog_updated_at`, chỉ đặt lại khi thay đổi một trường nằm trong danh mục offline (BR-65), bằng trigger `products_catalog_touch` (before update, `clock_timestamp()`): `name`, `sale_price`, `barcode`, `scale_code`, `unit_id`, `approval_status`, `is_deleted`, `image_thumb_path`, `expiry_date` (GĐ11, mục 9d). Bán hàng (chỉ đổi `stock_qty`), đổi giá nhập, đổi tồn, `version` không làm đổi mốc. Đổi tên đơn vị: trigger `units_touch_products` (after update of name trên `units`) đặt lại mốc cho các sản phẩm dùng đơn vị đó. Danh mục (category) không có trong gói offline nên không cần.
 - Tombstone: dòng xóa mềm/Rejected KHÔNG bị xóa vật lý nên tự có mốc khi đổi `is_deleted`/`approval_status`; API phân loại theo `is_live`: `true` -> mảng `upserts`, `false` -> mảng `removed_ids`. Khôi phục (BR-25) chuyển lại `is_live=true` nên quay về `upserts`. Dòng chưa từng live trước mốc (tạo rồi bị từ chối trước lần đồng bộ đầu) vô hại: nằm trong `removed_ids`, app bỏ qua id lạ. Vì dòng không bị xóa vật lý nên mọi `since` còn trong 7 ngày (BR-67) đều dùng được; quá 7 ngày app tải lại toàn bộ.
 - Truy vấn gia tăng (mục 8, câu 7): `where store_id = @s and catalog_updated_at > @since order by catalog_updated_at, id limit @n` dùng `ix_products_sync`. Phân trang theo cặp `(catalog_updated_at, id)` để không mất dòng trùng mốc.
 - Mốc `next_since` API trả cho app = `now() - 10 giây` tại lúc chạy truy vấn (KHÔNG phải `max(...)` của kết quả): transaction ghi đang chạy dở có thể commit sau khi truy vấn đọc xong dù mốc nhỏ hơn; lùi 10 giây tạo vùng chồng lấn, tải lại dòng cũ vô hại vì áp dụng theo id là idempotent. Lần đầu: `since` null -> tải mọi dòng `is_live` (dùng `ix_products_list`), `next_since` tính như trên.
@@ -678,6 +680,24 @@ Cách API xử lý (`active` = nơi lưu đang bật: `'Azure'` nếu có khóa 
 - Sản phẩm xóa mềm/Rejected giữ nguyên blob và cột (dọn mồ côi vẫn thủ công).
 
 Chạy thử (2026-11-26, container grocery-db, 89 sản phẩm dev, transaction rồi ROLLBACK, đã kiểm cột không còn): DDL không lỗi; backfill dòng có ảnh giả thành `'Disk'`; đặt ảnh `'Azure'` được; đặt `image_path=null` khi còn `image_storage` bị `ck_products_image_storage` chặn; đặt cả ba null được.
+
+## 9d. GĐ11 - hạn sử dụng sản phẩm (T-1102; BR-74, HSD-1..10; Q-22..Q-27 đã được chủ dự án đồng ý theo đề xuất)
+Migration đề xuất: `AddProductExpiryDate`.
+```sql
+alter table products add column expiry_date date;   -- null = không có hạn
+alter table products add constraint ck_products_expiry_range
+  check (expiry_date is null or expiry_date between date '2000-01-01' and date '2099-12-31');
+create or replace function products_catalog_touch() ... -- thêm điều kiện: or new.expiry_date is distinct from old.expiry_date
+```
+- Cột: `expiry_date date NULL`, không default (ngoài null). Dòng có sẵn đều null, không backfill. Không bảng mới, không index mới (không tra/lọc/sắp theo hạn, Q-27); thêm cột nullable không default nên không viết lại bảng, lock ngắn. Check khoảng 2000..2099 là lớp phòng thủ thứ hai sau validate API (HSD-4); "ngày có thật" do kiểu `date` bảo đảm. Không check so với hôm nay (Q-22: cho lưu ngày quá khứ).
+- Vì sao `date`, không `timestamptz`: hạn trên bao bì là ngày lịch, không phải một thời điểm. timestamptz (UTC) làm "31/12/2026" lệch thành 30/12 hoặc 01/01 khi đổi múi giờ/ép UTC; `date` không có múi giờ, đọc ra đúng ngày đã nhập. Đây là ngoại lệ có chủ đích của quy ước "thời gian là timestamptz" (HSD-1). Q-25: chỉ ngày đầy đủ, không kiểu tháng/năm.
+- `catalog_updated_at` đổi do TRIGGER, không do code: `products_catalog_touch` (3.5) được `create or replace` thêm `new.expiry_date is distinct from old.expiry_date` vào điều kiện (đặt/đổi/xóa hạn đều đổi mốc; lưu lại cùng giá trị thì không). Phải làm trong migration bằng SQL thô (như `AddApprovalScaleImageSync.Sql.cs`), vì EF không sinh trigger; quên bước này thì app offline không nhận hạn mới.
+- `version`: sửa hạn là sửa thông tin SP nên EF tăng `version` như các trường khác (HSD-3, 04 mục 10). Không đụng `stock_qty`. Duyệt (`approval_status`) không liên quan hạn (HSD-6).
+- EF: `DateOnly? ExpiryDate`, cột `date` (Npgsql map `DateOnly` sang `date` mặc định); API chuyển `yyyy-MM-dd`; tránh `DateTime`/UTC (HSD rủi ro 10.5). Down: drop trigger function về bản cũ (không có `expiry_date`), drop constraint, drop column.
+- Nhật ký: `changes.expiry_date` `{old,new}` do service ghi (HSD-9), không ảnh hưởng DB.
+- Truy vấn mục 8 (tra mã, danh sách, đồng bộ): thêm `expiry_date` vào select; WHERE không đổi nên index không đổi. Gói đồng bộ offline thêm `expiry_date` (BR-65). Hóa đơn/`invoice_items` không chụp hạn (HSD-10).
+- Test migration đề xuất: SP cũ sau migrate `expiry_date is null` và `catalog_updated_at` không đổi; UPDATE đặt hạn/đổi hạn/xóa hạn đều đổi `catalog_updated_at`, UPDATE cùng giá trị thì không; chèn `1999-12-31`, `2100-01-01` bị `ck_products_expiry_range` chặn (23514), `2000-01-01` và `2099-12-31` được; ngày quá khứ được; UPDATE `stock_qty` vẫn không đổi mốc.
+- Chưa chạy migration thật (chưa có code); mục Review migration sẽ bổ sung khi backend-dev tạo `AddProductExpiryDate`.
 
 ## 10. Câu hỏi mở
 Đã chốt vòng 3: unique code/barcode chỉ trên sản phẩm chưa xóa; sổ tồn đầy đủ; số hóa đơn tự dài; `store_code`/`code` bất biến (trigger); audit log vào MVP. Còn lại:

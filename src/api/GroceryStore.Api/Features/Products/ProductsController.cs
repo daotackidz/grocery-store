@@ -97,7 +97,7 @@ public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUs
         var total = await query.CountAsync(ct);
         var rows = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         var items = rows.Select(r => { var img = images.For(r.P); return (object)new MyProductDto(r.P.Id, r.P.Code, r.P.Barcode, r.P.Name, r.P.CategoryId, r.Category, r.P.UnitId, r.Unit,
-            r.P.SalePrice, r.P.StockQty, r.P.TrackStock, r.P.Version, r.P.CreatedAt, r.P.UpdatedAt, r.P.ApprovalStatus.ToString(), r.P.RejectReason, r.CreatedByName, img.ImageUrl, img.ThumbUrl, img.ImageExpiresAt, img.ImageUnavailable); }).ToList();
+            r.P.SalePrice, r.P.StockQty, r.P.TrackStock, r.P.Version, r.P.CreatedAt, r.P.UpdatedAt, r.P.ApprovalStatus.ToString(), r.P.RejectReason, r.CreatedByName, img.ImageUrl, img.ThumbUrl, img.ImageExpiresAt, img.ImageUnavailable, ProductMapper.ExpiryText(r.P.ExpiryDate)); }).ToList();
         return Ok(new ProductPage(items, page, pageSize, total, (int)Math.Ceiling(total / (double)pageSize)));
     }
 
@@ -158,7 +158,7 @@ public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUs
         var barcode = string.IsNullOrWhiteSpace(r.Barcode) ? null : r.Barcode.Trim();
         var cost = IsStaff ? null : r.CostPrice; // Staff không gửi/không lưu giá nhập (Q-03)
         var scaleCode = IsStaff || string.IsNullOrWhiteSpace(r.ScaleCode) ? null : r.ScaleCode.Trim(); // chỉ Admin gán mã hàng cân (BR-56)
-        var track = scaleCode is null && (r.TrackStock ?? true); // hàng cân không theo dõi tồn (BR-56)
+        var track = scaleCode is null && (r.TrackStock ?? false); // hàng cân không theo dõi tồn (BR-56)
         var qty = track ? r.StockQty ?? 0 : 0;
 
         if (r.ClientRequestId is { } requestId)
@@ -185,7 +185,7 @@ public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUs
         var product = new Product
         {
             Code = $"SP{next:D6}", Barcode = barcode, Name = name, CategoryId = r.CategoryId, UnitId = r.UnitId, SalePrice = r.SalePrice!.Value,
-            CostPrice = cost, StockQty = qty, TrackStock = track, ScaleCode = scaleCode, CreatedBy = user.UserId, ClientRequestId = r.ClientRequestId,
+            CostPrice = cost, StockQty = qty, TrackStock = track, ScaleCode = scaleCode, ExpiryDate = ProductRules.ExpiryValue(r.ExpiryDate), CreatedBy = user.UserId, ClientRequestId = r.ClientRequestId,
             ApprovalStatus = IsStaff ? ApprovalStatus.Pending : ApprovalStatus.Approved, // BR-58
         };
         db.Products.Add(product);
@@ -219,6 +219,7 @@ public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUs
         audit.Entity("Product", product.Id);
         audit.Changes = new() { ["code"] = product.Code, ["name"] = product.Name, ["sale_price"] = product.SalePrice };
         if (scaleCode is not null) audit.Changes["scale_code"] = scaleCode;
+        if (product.ExpiryDate is not null) audit.Changes["expiry_date"] = ProductMapper.ExpiryText(product.ExpiryDate);
 
         var warnings = await WarningsAsync(product.Id, name, r.UnitId, product.SalePrice, cost, ct);
         var row = await Rows().FirstAsync(x => x.P.Id == product.Id, ct);
@@ -316,6 +317,14 @@ public class ProductsController(AppDbContext db, ICurrentStore store, ICurrentUs
                 audit.Diff("cost_price", product.CostPrice, newCost);
                 product.CostPrice = newCost;
             }
+        }
+
+        // Không gửi khóa = giữ nguyên (app cũ không xóa nhầm hạn); null = xóa; chuỗi = đặt.
+        if (r.ExpiryDate.ValueKind != System.Text.Json.JsonValueKind.Undefined)
+        {
+            var newExpiry = ProductRules.ExpiryValue(r.ExpiryDate);
+            audit.Diff("expiry_date", ProductMapper.ExpiryText(product.ExpiryDate), ProductMapper.ExpiryText(newExpiry));
+            product.ExpiryDate = newExpiry;
         }
 
         // Tồn không đổi qua PUT (Q-07); chỉ đổi cờ theo dõi tồn mới kéo theo dòng Adjust để giữ tồn = tổng sổ (BR-16a).

@@ -61,7 +61,7 @@ Future<FakeAdapter> pumpApp(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('FIX-004: đổi cửa hàng xong về tab Bán hàng của cửa hàng mới', (
+  testWidgets('FIX-004: đổi cửa hàng xong về tab Sản phẩm của cửa hàng mới', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -77,7 +77,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('stores_enter')), findsNothing);
-    expect(find.byKey(const Key('manual_entry')), findsOneWidget);
+    expect(find.byKey(const Key('product_search')), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const Key('app_bar_store')),

@@ -310,6 +310,8 @@ void main() {
     addTearDown(t.view.reset);
     addTearDown(t.view.resetViewInsets);
     await pumpApp(t, (o) => json(404, {'code': 'NOT_FOUND'}));
+    await t.tap(find.byKey(const Key('nav_sell')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('manual_entry')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('manual_find')), findsOneWidget);

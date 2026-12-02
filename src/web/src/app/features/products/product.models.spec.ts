@@ -2,7 +2,7 @@ import { FormControl } from '@angular/forms';
 import { buildPrintHtml, MAX_COPIES } from '../labels/label-print';
 import { LABEL_SIZES, wrapLines } from '../labels/label-render';
 import { barcodeRule } from './product-form';
-import { stockStatus } from './product.models';
+import { dateToIso, formatIsoDate, isoToDate, isValidVnDate, stockStatus } from './product.models';
 
 describe('stockStatus', () => {
   it('vàng khi <= 5, đỏ khi <= 0, không theo dõi', () => {
@@ -42,5 +42,20 @@ describe('tem', () => {
     expect(buildPrintHtml(['data:a'], '50x30')).toContain('size:50mm 30mm');
     expect(buildPrintHtml(['data:a'], 'a4')).toContain('size:A4');
     expect(buildPrintHtml(['data:a'], 'a4')).toContain('repeat(3,70mm)');
+  });
+});
+
+describe('hạn sử dụng ngày thuần (T-1105)', () => {
+  it('dateToIso/isoToDate/formatIsoDate không lệch ngày theo múi giờ', () => {
+    expect(dateToIso(new Date(2026, 11, 1))).toBe('2026-12-01');
+    expect(dateToIso(isoToDate('2026-12-01')!)).toBe('2026-12-01');
+    expect(formatIsoDate('2026-12-01')).toBe('01/12/2026');
+    expect(formatIsoDate(null)).toBe('');
+    expect(isoToDate(null)).toBeNull();
+  });
+
+  it('BUG-051: isValidVnDate chặn ngày không có thật và ngoài 2000..2099', () => {
+    for (const s of ['31/02/2026', '29/02/2025', '01/01/1999', '01/01/2100', '1/1', 'abc']) expect(isValidVnDate(s)).toBe(false);
+    for (const s of ['01/12/2026', '29/02/2028', '31/12/2099', '1/1/2000']) expect(isValidVnDate(s)).toBe(true);
   });
 });

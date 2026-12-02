@@ -56,6 +56,7 @@ Future<void> pumpApp(WidgetTester t) async {
     ),
   );
   await t.pumpAndSettle();
+  await openSellMode(t);
 }
 
 Future<void> addItem(WidgetTester t, {int plus = 0}) async {

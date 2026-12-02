@@ -55,6 +55,7 @@ Future<FakeAdapter> pumpWith(
     ),
   );
   await t.pumpAndSettle();
+  await openSellMode(t);
   await addItem(t);
   await t.tap(find.byKey(const Key('cart_bar_open')));
   await t.pumpAndSettle();

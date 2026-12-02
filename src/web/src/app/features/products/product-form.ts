@@ -4,6 +4,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
@@ -19,7 +20,7 @@ import { RejectDialog, RejectTarget } from '../approvals/reject-dialog';
 import { VnTimePipe } from '../../core/format';
 import { StockLedger } from '../stock/stock-ledger';
 import { qrDataUrl } from '../labels/label-render';
-import { BARCODE_PATTERN, Product, ProductResult, ProductWarning, validateImage } from './product.models';
+import { BARCODE_PATTERN, dateToIso, isoToDate, isValidVnDate, Product, ProductResult, ProductWarning, validateImage } from './product.models';
 
 export function barcodeRule(c: AbstractControl): ValidationErrors | null {
   const v = ((c.value ?? '') as string).trim();
@@ -28,7 +29,7 @@ export function barcodeRule(c: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-product-form',
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, MessageModule, SelectModule, ToggleSwitchModule, Field, ProductImage, RejectDialog, VnTimePipe, StockLedger],
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, DatePickerModule, InputNumberModule, InputTextModule, MessageModule, SelectModule, ToggleSwitchModule, Field, ProductImage, RejectDialog, VnTimePipe, StockLedger],
   templateUrl: './product-form.html',
   styleUrl: './product-form.scss',
 })
@@ -66,6 +67,8 @@ export class ProductForm {
   dragging = signal(false);
   private afterUpload: (() => void) | null = null;
 
+  // BUG-051: p-datepicker xóa chữ gõ sai khi rời ô nên phải giữ lại chữ thô để báo lỗi
+  private rawExpiry = '';
   form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(200)]],
     categoryId: [null as number | null, Validators.required],
@@ -76,10 +79,25 @@ export class ProductForm {
     stockQty: [0 as number | null, (c: AbstractControl): ValidationErrors | null =>
       c.value === null || c.value === '' || (Number.isInteger(c.value) && c.value >= 0 && c.value <= 999999) ? null
         : { pattern: { message: 'Tồn phải là số nguyên từ 0 đến 999999.' } }],
-    trackStock: [true],
+    trackStock: [false],
+    expiryDate: [null as Date | null, (): ValidationErrors | null =>
+      this.rawExpiry ? { pattern: { message: 'Hạn sử dụng không hợp lệ.' } } : null],
     scaleCode: ['', (c: AbstractControl): ValidationErrors | null =>
       !(c.value ?? '').trim() || /^\d{5}$/.test(c.value.trim()) ? null : { pattern: { message: 'Mã hàng cân gồm đúng 5 chữ số.' } }],
   });
+  readonly minExpiry = new Date(2000, 0, 1);
+  readonly maxExpiry = new Date(2099, 11, 31);
+  onExpiryInput(ev: Event): void {
+    const t = (ev.target as HTMLInputElement).value ?? '';
+    this.rawExpiry = t.trim() && !isValidVnDate(t) ? t : '';
+    this.form.controls.expiryDate.updateValueAndValidity();
+  }
+
+  clearExpiryRaw(): void {
+    this.rawExpiry = '';
+    this.form.controls.expiryDate.updateValueAndValidity();
+  }
+
   err = (n: string) => fieldError(this.form, n);
 
   constructor() {
@@ -94,6 +112,13 @@ export class ProductForm {
         this.form.controls.trackStock.setValue(false, { emitEvent: false });
         this.form.controls.trackStock.disable({ emitEvent: false });
       } else this.form.controls.trackStock.enable({ emitEvent: false });
+    });
+    // Ô tồn bị ẩn khi không theo dõi, giá trị sai còn lại sẽ chặn Lưu mà không thấy lỗi
+    this.form.controls.expiryDate.valueChanges.subscribe((v) => {
+      if (v && this.rawExpiry) this.clearExpiryRaw();
+    });
+    this.form.controls.trackStock.valueChanges.subscribe((v) => {
+      if (!v && this.form.controls.stockQty.invalid) this.form.controls.stockQty.setValue(0);
     });
     if (this.isEdit) this.reload();
   }
@@ -116,9 +141,10 @@ export class ProductForm {
 
   private setProduct(p: Product): void {
     this.product.set(p);
+    this.rawExpiry = '';
     this.form.reset({
       name: p.name, categoryId: p.categoryId, unitId: p.unitId, barcode: p.barcode ?? '',
-      salePrice: p.salePrice, costPrice: p.costPrice ?? null, stockQty: p.stockQty, trackStock: p.trackStock, scaleCode: p.scaleCode ?? '',
+      salePrice: p.salePrice, costPrice: p.costPrice ?? null, stockQty: p.stockQty, trackStock: p.trackStock, scaleCode: p.scaleCode ?? '', expiryDate: isoToDate(p.expiryDate),
     });
     this.refreshQr(p);
   }
@@ -229,6 +255,7 @@ export class ProductForm {
     };
     if (this.isAdmin()) body['costPrice'] = v.costPrice;
     if (this.scaleOn()) body['scaleCode'] = v.scaleCode?.trim() || null;
+    body['expiryDate'] = v.expiryDate ? dateToIso(v.expiryDate) : null;
     if (this.stockEditable()) body['stockQty'] = v.stockQty ?? 0;
     if (p) body['version'] = p.version;
 
@@ -336,7 +363,8 @@ export class ProductForm {
       this.toast.add({ severity: 'success', summary: `Đã lưu ${r.product.name}` });
       const { categoryId, unitId } = this.form.getRawValue();
       this.product.set(null);
-      this.form.reset({ name: '', categoryId, unitId, barcode: '', salePrice: null, costPrice: null, stockQty: 0, trackStock: true, scaleCode: '' });
+      this.rawExpiry = '';
+      this.form.reset({ name: '', categoryId, unitId, barcode: '', salePrice: null, costPrice: null, stockQty: 0, trackStock: false, scaleCode: '', expiryDate: null });
       this.warnings.set(r.warnings);
       this.host.nativeElement.querySelector<HTMLInputElement>('#pname')?.focus();
       return;

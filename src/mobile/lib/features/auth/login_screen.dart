@@ -95,7 +95,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.storefront, size: 56, color: cs.secondary),
+                  Center(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.asset(
+                        'assets/logo/logo.png',
+                        width: 88,
+                        height: 88,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     'Cửa hàng tạp hóa',

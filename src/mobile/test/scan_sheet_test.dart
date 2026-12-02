@@ -25,7 +25,11 @@ Map<String, dynamic> prod() => {
   'version': 1,
 };
 
-Future<void> pumpApp(WidgetTester t, {bool canManage = false}) async {
+Future<void> pumpApp(
+  WidgetTester t, {
+  bool canManage = false,
+  bool sellMode = true,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final adapter = FakeAdapter((o) {
     final auth = authBody('a', 'r', canManage: canManage);
@@ -77,6 +81,7 @@ Future<void> pumpApp(WidgetTester t, {bool canManage = false}) async {
     ),
   );
   await t.pumpAndSettle();
+  if (sellMode) await openSellMode(t);
 }
 
 Future<void> openResult(WidgetTester t) async {
@@ -89,6 +94,30 @@ Future<void> openResult(WidgetTester t) async {
 }
 
 void main() {
+  testWidgets('mặc định mở tab Sản phẩm; màn quét mặc định Tra giá', (t) async {
+    await pumpApp(t, sellMode: false);
+    expect(find.byKey(const Key('product_search')), findsOneWidget);
+    expect(
+      t.getCenter(find.byKey(const Key('nav_products'))).dx,
+      lessThan(t.getCenter(find.byKey(const Key('nav_sell'))).dx),
+    );
+    await t.tap(find.byKey(const Key('nav_sell')));
+    await t.pumpAndSettle();
+    expect(
+      t
+          .widget<SegmentedButton<bool>>(find.byKey(const Key('mode_toggle')))
+          .selected,
+      {false},
+    );
+    expect(find.byKey(const Key('cart_bar')), findsNothing);
+    await t.tap(find.byKey(const Key('manual_entry')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('manual_code')), 'SP000001');
+    await t.tap(find.byKey(const Key('manual_find')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('add_to_cart')), findsNothing);
+  });
+
   testWidgets('A07: Back hệ thống đóng thẻ, vẫn ở tab Bán hàng', (t) async {
     await pumpApp(t);
     await openResult(t);

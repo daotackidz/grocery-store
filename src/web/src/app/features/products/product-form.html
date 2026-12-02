@@ -83,10 +83,17 @@
           @if (turningOffTracking()) {
             <p-message severity="warn">Tắt theo dõi: tồn hiện tại ({{ product()?.stockQty }}) sẽ về 0 và được ghi vào sổ tồn.</p-message>
           }
-          <app-field [label]="isEdit ? 'Tồn kho' : 'Tồn ban đầu'" for="pstock" [error]="err('stockQty')"
-                     [hint]="isEdit && !stockEditable() ? 'Tồn chỉ đổi qua điều chỉnh tồn hoặc khi bán hàng.' : ''">
-            <input pInputText type="number" id="pstock" formControlName="stockQty" placeholder="VD: 100" min="0" max="999999" step="1" inputmode="numeric"
-                   [readonly]="!stockEditable() && isEdit" />
+          @if (form.controls.trackStock.value) {
+            <app-field [label]="isEdit ? 'Tồn kho' : 'Tồn ban đầu'" for="pstock" [error]="err('stockQty')"
+                       [hint]="isEdit && !stockEditable() ? 'Tồn chỉ đổi qua điều chỉnh tồn hoặc khi bán hàng.' : ''">
+              <input pInputText type="number" id="pstock" formControlName="stockQty" placeholder="VD: 100" min="0" max="999999" step="1" inputmode="numeric"
+                     [readonly]="!stockEditable() && isEdit" />
+            </app-field>
+          }
+          <app-field label="Hạn sử dụng" for="pexpiry" [error]="err('expiryDate')">
+            <p-datepicker inputId="pexpiry" formControlName="expiryDate" dateFormat="dd/mm/yy" placeholder="Không có hạn" dataType="date"
+                          (input)="onExpiryInput($event)" (onClear)="clearExpiryRaw()"
+                          [showClear]="true" [showIcon]="true" [minDate]="minExpiry" [maxDate]="maxExpiry" appendTo="body" />
           </app-field>
         </section>
 

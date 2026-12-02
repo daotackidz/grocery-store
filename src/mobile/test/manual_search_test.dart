@@ -70,6 +70,8 @@ Future<FakeAdapter> pumpApp(
     ),
   );
   await t.pumpAndSettle();
+  await openSellMode(t);
+  adapter.calls.clear(); // bỏ request tải danh sách của tab Sản phẩm
   await t.tap(find.byKey(const Key('manual_entry')));
   await t.pumpAndSettle();
   return adapter;

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <path fill="#FAF9F5" d="M292 320H402V440A55 55 0 0 1 292 440Z"/>
+  <path fill="#E6A68A" d="M402 320H512V440A55 55 0 0 1 402 440Z"/>
+  <path fill="#FAF9F5" d="M512 320H622V440A55 55 0 0 1 512 440Z"/>
+  <path fill="#E6A68A" d="M622 320H732V440A55 55 0 0 1 622 440Z"/>
+  <path fill="#FAF9F5" fill-rule="evenodd" d="M340 515H684V720H340Z M452 720V620A60 60 0 0 1 572 620V720Z"/>
+</svg>

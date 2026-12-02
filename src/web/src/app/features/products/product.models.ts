@@ -23,6 +23,8 @@ export interface Product {
   imageExpiresAt?: string | null;
   imageUnavailable?: boolean;
   scaleCode?: string | null;
+  /** Ngày thuần yyyy-MM-dd, null = không có hạn (GĐ11) */
+  expiryDate?: string | null;
   /** Chỉ có ở kết quả giải mã tem cân (lookup) */
   scaleAmount?: number;
 }
@@ -55,6 +57,31 @@ export function stockStatus(p: Pick<Product, 'stockQty' | 'trackStock'>): { text
   if (p.stockQty <= 0) return { text: `${p.stockQty} · ${p.stockQty < 0 ? 'Âm' : 'Hết hàng'}`, level: 'out' };
   if (p.stockQty <= LOW_STOCK) return { text: `${p.stockQty} · Sắp hết`, level: 'low' };
   return { text: String(p.stockQty), level: 'ok' };
+}
+
+/** Hạn sử dụng là ngày thuần: dùng thành phần ngày theo giờ máy, không qua UTC/toISOString */
+export function dateToIso(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function isoToDate(s: string | null | undefined): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s ?? '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+
+/** Chuỗi gõ tay dd/MM/yyyy hợp lệ: ngày có thật, năm 2000..2099 (BUG-051) */
+export function isValidVnDate(text: string): boolean {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
+  if (!m) return false;
+  const [d, mo, y] = [+m[1], +m[2], +m[3]];
+  const dt = new Date(y, mo - 1, d);
+  return y >= 2000 && y <= 2099 && dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d;
+}
+
+/** yyyy-MM-dd -> dd/MM/yyyy bằng cắt chuỗi, không tạo Date */
+export function formatIsoDate(s: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s ?? '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 }
 
 /** BR-10: 6-14 ký tự chữ-số, không có ':' */

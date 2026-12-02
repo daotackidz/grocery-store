@@ -71,6 +71,7 @@ Future<FakeAdapter> pumpApp(
     ),
   );
   await t.pumpAndSettle();
+  await openSellMode(t);
   return adapter;
 }
 

@@ -269,6 +269,15 @@ Hiện trạng: `deploy/docker-compose.prod.yml` có `restart: unless-stopped` c
 
 **Rủi ro còn lại**: mất điện/tắt máy tay thì không tự lên; chưa đăng nhập Windows thì task không chạy (container `unless-stopped` vẫn tự lên nếu Docker engine chạy); mất mạng nhà; hỏng ổ đĩa (sao lưu volume `grocery_prod_pgdata`, mục 8); URL Funnel đổi nếu đổi tên máy/tailnet; Funnel giới hạn băng thông.
 
+## 15. Quy trình build và phát hành APK Android (chuẩn, đã kiểm chứng 2026-12-02)
+
+1. Tăng `version` trong `src/mobile/pubspec.yaml`, dạng `1.1.0+2`: số sau dấu `+` là build number, PHẢI tăng mỗi lần phát hành để cài đè bản cũ (versionCode thực tế ra 2002).
+2. Build: `cd src/mobile && flutter build apk --release --split-per-abi --dart-define=API_URL=https://taphoavuive.basa-pauling.ts.net`. Dùng `app-arm64-v8a-release.apk` (~27 MB, chạy mọi điện thoại 64-bit). Không dùng bản gộp `flutter build apk --release` (~75 MB). `app-armeabi-v7a` (~24 MB) chỉ cho máy 32-bit rất cũ; `app-x86_64` chỉ cho emulator.
+3. Ký bằng `android/key.properties` (không commit). Kiểm `apksigner verify --print-certs`: SHA-256 phải là `28baf473d415fcb278a81844b1ecaf97714025ca7221bdb5deee171007f42a7b` (trùng bản 1.0.0; khác thì máy không cài đè được). Kiểm `aapt dump badging`: package `vn.grocerystore.app`, versionName đúng.
+4. Đặt file vào `release/` (đã gitignore) với tên `TapHoaVV-<version>-arm64.apk`.
+5. Thứ tự: triển khai API + web production TRƯỚC bằng `deploy/local/start.ps1`; sao lưu DB trước: `docker exec grocery-prod-db-1 sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > deploy/local/logs/<tên>.dump`; nếu có migration mới thì thử trên bản sao ở DB dev trước. Sau đó mới phát APK.
+6. Lưu ý: KHÔNG sửa applicationId trong `build.gradle.kts` khi build release. Bản test emulator dùng id tạm `.dev` phải khôi phục file (git diff sạch). Không chạy `flutter test integration_test` trên emulator đã cài app test (làm gỡ/hỏng app).
+
 ## Câu hỏi mở
 
 Đã chốt: Q-D7, Q-D1 (phương án A), Q-D3 (không bắt buộc dữ liệu tại VN), Q-D4 (APK trực tiếp, đã có tài khoản Play), Q-D5 (DuckDNS + Caddy, mục 3.1), Q-D6 (dùng chung `grocerystoreimg7k3`). Q-D2 đã bỏ (API có `/health`).

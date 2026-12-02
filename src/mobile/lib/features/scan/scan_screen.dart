@@ -70,7 +70,7 @@ class ScanScreen extends ConsumerStatefulWidget {
 class _ScanScreenState extends ConsumerState<ScanScreen> {
   final _gate = ScanGate();
   MobileScannerController? _controller;
-  bool _sell = true;
+  bool _sell = false;
   bool _torch = false;
   Color? _flash;
   Timer? _flashTimer;
@@ -447,13 +447,18 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     child: SegmentedButton<bool>(
                       key: const Key('mode_toggle'),
                       showSelectedIcon: false,
-                      style: const ButtonStyle(
-                        visualDensity: VisualDensity.compact,
+                      style: ButtonStyle(
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        // Nền đặc cho đoạn chưa chọn, nếu không chữ chìm vào hình camera
+                        backgroundColor: WidgetStateProperty.resolveWith(
+                          (states) => states.contains(WidgetState.selected)
+                              ? null
+                              : cs.surface,
+                        ),
                       ),
                       segments: const [
-                        ButtonSegment(value: true, label: Text('Bán hàng')),
                         ButtonSegment(value: false, label: Text('Tra giá')),
+                        ButtonSegment(value: true, label: Text('Bán hàng')),
                       ],
                       selected: {_sell},
                       onSelectionChanged: (s) =>

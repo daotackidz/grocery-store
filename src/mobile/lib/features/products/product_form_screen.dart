@@ -57,7 +57,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     text: widget.product?.barcode ?? widget.barcode,
   );
   IdName? _category, _unit;
-  late bool _track = widget.product?.trackStock ?? true;
+  late bool _track = widget.product?.trackStock ?? false;
+  // Ngày thuần yyyy-MM-dd; null = không có hạn.
+  late String? _expiry = widget.product?.expiryDate;
   bool _busy = false;
   String? _error;
   Map<String, String> _errors = {};
@@ -158,6 +160,50 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     }
   }
 
+  Future<void> _pickExpiry() async {
+    final cur = DateTime.tryParse(_expiry ?? '');
+    final first = DateTime(2000);
+    final last = DateTime(2099, 12, 31);
+    var init = cur ?? DateUtils.dateOnly(DateTime.now());
+    if (init.isBefore(first)) init = first;
+    if (init.isAfter(last)) init = last;
+    final d = await showDatePicker(
+      context: context,
+      locale: const Locale('vi'),
+      initialDate: init,
+      firstDate: first,
+      lastDate: last,
+    );
+    if (d == null || !mounted) return;
+    String two(int n) => n.toString().padLeft(2, '0');
+    setState(() {
+      _expiry = '${d.year.toString().padLeft(4, '0')}-${two(d.month)}-${two(d.day)}';
+      _errors = {..._errors}..remove('expiryDate');
+    });
+  }
+
+  Widget _expiryField() => InkWell(
+    key: const Key('f_expiry'),
+    onTap: _pickExpiry,
+    child: InputDecorator(
+      decoration: InputDecoration(
+        labelText: 'Hạn sử dụng',
+        hintText: 'Không có hạn',
+        errorText: _errors['expiryDate'],
+        suffixIcon: _expiry == null
+            ? const Icon(Icons.calendar_today_outlined)
+            : IconButton(
+                key: const Key('f_expiry_clear'),
+                tooltip: 'Xóa hạn',
+                icon: const Icon(Icons.close),
+                onPressed: () => setState(() => _expiry = null),
+              ),
+      ),
+      isEmpty: _expiry == null,
+      child: _expiry == null ? null : Text(formatExpiry(_expiry) ?? _expiry!),
+    ),
+  );
+
   Future<void> _scanBarcode() async {
     final code = await context.push<String>('/scan-pick');
     if (code == null || !mounted) return;
@@ -225,6 +271,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       if (showStock && _track) 'stockQty': int.tryParse(_stock.text) ?? 0,
       if (isAdmin)
         'costPrice': _cost.text.isEmpty ? null : int.parse(_cost.text),
+      // PUT không gửi khóa thì server giữ nguyên, nên luôn gửi giá trị hiện tại.
+      'expiryDate': _expiry,
       if (_edit)
         'version': widget.product!.version
       else
@@ -622,6 +670,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           padding: const EdgeInsets.only(bottom: AppSpacing.lg),
           child: Text('Tồn hiện tại: ${widget.product!.stockQty}'),
         ),
+      _expiryField(),
+      gap(),
     ];
     return Scaffold(
       appBar: AppBar(title: Text(_edit ? 'Sửa sản phẩm' : 'Thêm sản phẩm')),

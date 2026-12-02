@@ -10,6 +10,7 @@ import '../features/cart/cart_screen.dart';
 import '../features/checkout/checkout_api.dart';
 import '../features/checkout/checkout_screen.dart';
 import '../features/invoices/invoices_screen.dart';
+import '../features/offline/offline_state.dart';
 import '../features/products/my_products_screen.dart';
 import '../features/products/product_form_screen.dart';
 import '../features/products/products_screen.dart';
@@ -35,7 +36,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (s.user.mustChangePassword) {
       return loc == '/change-password' ? null : '/change-password';
     }
-    if (loc == '/splash' || loc == '/login') return '/sell';
+    if (loc == '/splash' || loc == '/login') {
+      // Mất mạng chỉ tra giá được bằng màn Quét (BR-64)
+      return ref.read(offlineProvider) ? '/sell' : '/products';
+    }
     return null;
   }
 
@@ -100,15 +104,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/sell', builder: (_, _) => const ScanScreen()),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
               GoRoute(
                 path: '/products',
                 builder: (_, _) => const ProductsScreen(),
               ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/sell', builder: (_, _) => const ScanScreen()),
             ],
           ),
           StatefulShellBranch(

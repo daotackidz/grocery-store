@@ -57,6 +57,7 @@ Muốn tiết kiệm hơn: đổi `pm` sang `sonnet`, hoặc `tester` sang `haik
 | GĐ7 | Hoàn thiện sau MVP (từ mục 6a, chỉ việc làm được trên Windows + Android emulator + Docker PostgreSQL): bundle web < 500 kB, 0 warning build API, tên thao tác audit còn thiếu, `STORE_INACTIVE` theo 04 mục 11, test trên DB rỗng riêng, hồi quy nhanh. Task T-701..T-705 | web-dev, backend-dev, tester | Verify T-701..T-705 pass; không có bug Blocker/Major mới |
 | GĐ8 | Ảnh sản phẩm trên Azure Blob (vòng 11): cột khóa blob + đánh dấu ổ đĩa/Azure; lớp lưu trữ theo interface (ổ đĩa, Azure); ghi/xóa blob cũ, chịu lỗi Azure; link SAS ~10 phút cho chi tiết, danh sách, lookup, catalog sync; web/app dùng SAS, lấy link mới khi hết hạn, giảm lượt đọc; app offline "Không có ảnh". Dev và test dùng Azurite, không cần khóa thật. Task T-801..T-810 (T-810 Hoãn chờ chủ dự án). **Chờ chủ dự án duyệt trước khi giao** | db, designer, backend-dev, web-dev, mobile-dev, tester | UC31-12..19 và hồi quy UC31-1..11 pass trên Azurite và chế độ ổ đĩa (T-809); không commit khóa |
 | GĐ10 | Triển khai thật theo docs/06 (phương án A: Oracle VM + DuckDNS + Caddy): Dockerfile API arm64, compose prod + Caddyfile, web prod, ký APK, backup → Azure, GitHub Actions, lên VM + HTTPS, hồi quy production, phát hành APK v1.0. Task D-01, D-02, D-04..D-10. Push/Secrets/Release do chủ dự án | devops, web-dev, mobile-dev, tester | D-01..D-10 pass; `https://<tên>.duckdns.org` chạy, APK thật dùng được |
+| GĐ11 | Hạn sử dụng sản phẩm (2026-12-01): trường tùy chọn, chỉ ngày; nhập/sửa/xóa ở W09, A12; hiển thị ở W08, A07 (cả offline), A11, A11b. Đặc tả mục 10, task T-1101..T-1108 (mục 10.8). **Chờ chủ dự án trả lời Q-22..Q-27 trước khi giao** | ba, db, designer, backend-dev, web-dev, mobile-dev, tester | T-1108 pass trên web, API, Android; không Blocker/Major mở |
 
 ### Quy trình nghiệp vụ GĐ3 (thứ tự thực tế ở một cửa hàng)
 Mọi bước diễn ra trong cửa hàng đang chọn; dữ liệu của cửa hàng khác không thấy và không tham chiếu được.
@@ -176,3 +177,70 @@ Backend của mỗi nhóm chạy trước; web và mobile cùng nhóm chạy son
     - DELETE ảnh (backend báo sau FIX-034: DB đổi trước, blob dọn kiểu cố gắng, luôn 204 nên Azure lỗi để lại blob mồ côi): **đổi thứ tự**, xóa blob trước, lỗi thì 503 và DB không đổi. Lý do: CH-42 "xóa blob cũ ngay"; tiêu chí 0 mồ côi của T-809/T-810; thống nhất với PUT (UC31-16: kho lỗi thì báo lỗi, dữ liệu SP không đổi). Rủi ro ngược lại (blob đã xóa nhưng DB lỗi) chỉ làm ảnh hiện "Không có ảnh" và DELETE lại được 204, không tốn dung lượng, không lộ dữ liệu. PUT thay ảnh giữ nguyên thứ tự (tải mới trước để không mất ảnh). Giao FIX-037 (backend-dev), test ở T-811.
   - [x] Q-20 **Đã chốt (2026-11-26): tạm thời KHÔNG trả phí phần vượt.** Cách bảo vệ hạn mức pm đề xuất: (1) không đổi code, chủ dự án làm trên portal: Budget của subscription mức thấp (vd 1 USD, cảnh báo ở 50%/100%) và Azure Monitor metric alert trên Storage Account `Transactions` lọc `ApiName = GetBlob`, cảnh báo khi tổng tháng chạm 16.000 (80%). Lưu ý: Budget và alert chỉ cảnh báo, không tự chặn phí; khi nhận cảnh báo thì chủ dự án tự quyết (vd tạm gỡ chuỗi kết nối để API về chế độ ổ đĩa dự phòng). (2) Vì Q-21 đưa cả dev/test hằng ngày lên Azure (lượt đọc tăng thêm), đề xuất nới Q-18 cho app về (a) cũ: giữ ảnh trong RAM khi app đang mở (không ghi đĩa, không sửa 01 vì BR-71/73 chỉ cấm lưu ảnh trên máy), quét lại cùng SP trong phiên không tốn lượt. Cần đổi code app nên tạo T-901 (mobile-dev) + T-902 (tester) ở GĐ9, trạng thái **Chờ duyệt**, chưa giao. Web giữ nguyên (đã dùng đệm trình duyệt theo URL SAS). Nội dung cũ: **Số đo T-810 (Azure thật):** A1 = 10, A2 = 6-10 GET/10 SP; với N = 500 lượt quét/ngày tổng web + app ra 12.000-18.000 lượt đọc/tháng, bằng 60-90% hạn mức 20.000. **Kết luận đề xuất: giữ (a)** (không đổi code, không sửa 01): chưa vượt hạn mức; đặt Budget alert trên portal và cảnh báo khi lượt đọc tháng chạm 16.000 (80%); áp Q-21 (a) để lượt đọc của dev/test không ăn vào hạn mức. Chuyển (b) (giữ ảnh trong RAM khi app mở, chỉ đổi code app) khi một trong các điều kiện xảy ra: số đo thực tế vượt 80% hai tháng liền, lượt quét > ~550/ngày, thêm máy bán hoặc cửa hàng thứ hai dùng chung tài khoản. Sau 12 tháng đầu gói free hết hạn thì mọi lượt đọc tính phí (mức nhỏ), khi đó cân nhắc lại (b). Nội dung gốc: hạn mức 20.000 lượt đọc blob/tháng có thể bị vượt. Số đo T-809: web 19 GET khi mở W08 lần đầu, 0 khi mở lại/F5 trong khung hạn, mỗi khung hạn mới khoảng 1 GET/ảnh (ước tính 3.000/tháng nếu tải lại W08 5 lần/ngày; cận trên 28.800/tháng nếu 1 máy mở W08 liên tục 8 giờ). App chưa đo (T-810 đo A1, A2); theo Q-18 (b) mỗi lượt quét SP có ảnh có thể là 1 GET: 500 lượt/ngày khoảng 15.000/tháng chỉ riêng app. Phương án: (a) giữ nguyên Q-18 (b), đặt Budget alert, chấp nhận trả phí phần vượt (phí tính theo mỗi 10.000 lượt đọc, mức nhỏ; sau 12 tháng đầu gói free hết hạn thì mọi lượt đọc đều tính phí); (b) nới Q-18 cho app thành (a) cũ: giữ ảnh trong RAM khi app đang mở (cache mặc định của Flutter, không ghi đĩa, không phải sửa 01), quét lại cùng SP trong phiên không tốn lượt; (c) thẻ quét A07 chỉ hiện ảnh nhỏ hoặc chỉ tải ảnh khi chạm (ba sửa BR-71, designer sửa 03); (d) cho phép đệm ảnh ra đĩa trên app (ba sửa BR-71/BR-73). **Mặc định đề xuất: (a)** và quyết lại sau khi T-810 có A1, A2 và tổng ước tính; nếu tổng ước tính > 20.000/tháng thì pm đề xuất chuyển (b) (chỉ đổi code app, ít rủi ro).
   - [x] Q-21 **Đã chốt (2026-11-26): chọn Azure toàn bộ, kể cả dev và test hằng ngày.** API 5080 mặc định (Development, user-secrets) chạy Azure thật; bỏ quy định chạy chế độ ổ đĩa hằng ngày; "cấu hình mặc định" ở các task từ nay nghĩa là Azure. Chế độ ổ đĩa chỉ còn là dự phòng khi thiếu chuỗi kết nối (UC31-13). Kèm theo (2026-11-26): chủ dự án đồng ý giữ đơn vị "Kg"; thư mục `storage/product-images` cũ chủ dự án đã xóa. Nội dung cũ: user-secrets chỉ nạp ở môi trường Development, nên từ nay API 5080 chạy mặc định (Debug, Development) là chế độ Azure thật: mọi lần dev/test hằng ngày mở W08 hay quét trên app đều tốn lượt đọc của hạn mức Q-20 và ghi ảnh test lên container thật. Phương án: (a) API 5080 hằng ngày chạy chế độ ổ đĩa (đặt biến môi trường `Storage__Azure__ConnectionString` rỗng khi chạy), chỉ bật Azure thật khi test có chủ đích (T-810, T-811); user-secrets giữ nguyên; (b) để API 5080 dùng Azure thật mặc định. **Mặc định đề xuất: (a).** Quy định "cuối task chạy lại API 5080 ở cấu hình mặc định, ổ đĩa" ở GĐ8 tasks.md hiểu theo (a).
+- GĐ11 (2026-12-01), hạn sử dụng sản phẩm: câu hỏi Q-22..Q-27 ở mục 10.7.
+
+## 10. Thiết kế nghiệp vụ: Hạn sử dụng sản phẩm (GĐ11, 2026-12-01)
+Nguyên văn yêu cầu: "khi thêm sản phẩm mặc định là k có hạn, nếu nhập hạn sử dụng thì gắn hạn cho sản phẩm này, hiện thị hạn của sản phẩm nếu có hạn". Phạm vi chỉ đúng câu trên: lưu, sửa, xóa, hiển thị một ngày hạn trên mỗi sản phẩm. Không làm: quản lý theo lô, cảnh báo sắp/đã hết hạn, chặn bán, lọc/sắp xếp/báo cáo theo hạn, in hạn trên hóa đơn. Mục này là đặc tả tạm của pm; ba chuyển thành BR/TCCN chính thức trong 01 ở T-1101 (mã BR đề xuất: BR-74).
+
+### 10.1 Quy tắc
+- HSD-1 Dữ liệu: mỗi sản phẩm có 0 hoặc 1 hạn sử dụng. Hạn là **ngày lịch** (ngày/tháng/năm, không giờ, không múi giờ), hiểu theo lịch Việt Nam. Đây là ngoại lệ có chủ đích của quy định "thời gian lưu timestamptz UTC" trong CLAUDE.md: hạn ghi trên bao bì là một ngày, không phải một thời điểm; lưu dạng ngày để không bị lệch ngày khi đổi múi giờ.
+- HSD-2 Mặc định: thêm sản phẩm không nhập hạn = "không có hạn" (null). Trường không bắt buộc ở mọi nơi tạo sản phẩm (W09, A12, tạo nhanh từ mã lạ).
+- HSD-3 Sửa/xóa: người có quyền sửa sản phẩm đặt, đổi hoặc xóa hạn (xóa = về "không có hạn") trong form Sửa. Một sản phẩm chỉ một hạn: hàng về lô mới có hạn khác thì sửa đè (xem Q-26).
+- HSD-4 Kiểm tra: ngày phải có thật (31/02 bị từ chối) và trong khoảng 01/01/2000..31/12/2099 (chặn gõ nhầm năm); sai thì báo tại ô "Hạn sử dụng không hợp lệ", không lưu. Ngày trong quá khứ: theo Q-22, mặc định cho lưu, không cảnh báo.
+- HSD-5 Quyền: theo quyền thêm/sửa sản phẩm hiện có, không thêm cờ mới. Admin/SuperAdmin và Staff cờ `can_manage_products` bật: nhập/sửa/xóa. Staff cờ tắt: chỉ xem. Mọi vai trò xem được hạn (không phải thông tin ẩn như giá nhập).
+- HSD-6 Duyệt (BR-58..60): Staff tạo SP kèm hạn thì SP vẫn `Pending` như thường; Staff sửa hạn của SP `Approved` không cần duyệt lại (như sửa giá bán, BR-60). Màn duyệt W22 và lệnh duyệt/duyệt hàng loạt không thêm ô hạn; Admin muốn sửa hạn thì vào W09.
+- HSD-7 Hiển thị: định dạng `dd/MM/yyyy`, nhãn "HSD". Không có hạn: ở form hiện ô trống với chữ mờ "Không có hạn"; ở danh sách/thẻ thì không hiện gì (W08 ô trống). Không đổi màu, không nhãn "Đã hết hạn" (xem Q-23).
+- HSD-8 Offline: hạn nằm trong danh mục offline (thêm vào danh sách trường của BR-65); đổi/xóa hạn làm SP được đồng bộ gia tăng lại (BR-66). Thẻ quét offline hiện hạn như online.
+- HSD-9 Nhật ký: sửa hạn ghi trong dòng `catalog.product_update` hiện có, `changes.expiry_date` dạng `{old,new}` (chuỗi `yyyy-MM-dd` hoặc null). Không thêm tên thao tác mới. Tra cứu không ghi nhật ký (giữ CH-29).
+- HSD-10 Không đổi: hóa đơn (không chụp hạn vào dòng hóa đơn), sổ tồn, tồn, giá, tem in (theo Q-24), tra cứu/tìm kiếm (không tìm theo hạn).
+
+### 10.2 Nơi nhập và hiển thị
+| Nơi | Thay đổi |
+|---|---|
+| W09 Form sản phẩm (thêm/sửa) | Ô "Hạn sử dụng" tùy chọn: chọn lịch hoặc gõ `dd/MM/yyyy`, chữ mờ "Không có hạn", nút xóa (x) khi có giá trị. "Lưu và thêm tiếp" (UC10-13) làm trống ô hạn (không giữ như danh mục/đơn vị) |
+| W08 Danh sách sản phẩm | Cột "HSD" (`dd/MM/yyyy`, trống khi không có hạn). Ở 1024 px ẩn hay giữ cột do designer chốt cùng quy tắc ẩn cột hiện có (BUG-031/038) |
+| W11 In tem, W14/W15 Hóa đơn, W22 Duyệt | Không đổi (W11 theo Q-24) |
+| A12 Form sản phẩm (thêm, sửa, tạo nhanh từ mã lạ) | Ô "Hạn sử dụng" tùy chọn, chạm mở lịch (tiếng Việt), nút "Xóa hạn" khi có giá trị. Mất mạng: form vẫn vô hiệu lưu như BR-64 |
+| A07 Thẻ thông tin khi quét (Tra giá và Bán hàng, online và offline) | Dòng "HSD: dd/MM/yyyy" khi có hạn; không có hạn thì không có dòng này |
+| A11 Danh sách, A11b Chi tiết | A11: thêm "HSD dd/MM/yyyy" vào dòng phụ khi có hạn. A11b: dòng "Hạn sử dụng" khi có hạn |
+| A08 Giỏ, A13 Hóa đơn của tôi, A15 | Không đổi |
+
+### 10.3 Tác động DB (chi tiết do db ghi ở 02, T-1102)
+- `products` thêm 1 cột kiểu ngày (đề xuất `expiry_date date NULL`), không giá trị mặc định ngoài null, không index (không tra theo hạn). Không bảng mới. SP hiện có sau migration đều null (= không có hạn), không cần chuyển dữ liệu.
+- Đổi hạn phải đổi `catalog_updated_at` (mốc đồng bộ offline, 04 mục 10.13); db ghi rõ do trigger hay do code.
+
+### 10.4 Tác động API (chi tiết do backend-dev ghi ở 04 mục 10.8, 10.13, T-1104)
+- `Product` (danh sách, theo id, lookup, `/mine`, phản hồi POST/PUT/approve/attach barcode) và item `upserts` của `/api/catalog/sync` thêm `expiryDate`: chuỗi `yyyy-MM-dd` hoặc null.
+- POST `/api/products`: `expiryDate?` không gửi hoặc null = không có hạn.
+- PUT `/api/products/{id}`: không gửi khóa `expiryDate` = giữ nguyên (để app cũ đã cài không vô tình xóa hạn); gửi null = xóa hạn; gửi ngày = đặt hạn. Cùng kiểu với `costPrice` của Admin. Đổi hạn đi theo `version` như các trường khác.
+- Sai định dạng/ngày không có thật/ngoài 2000-01-01..2099-12-31: 422 `errors.expiryDate` "Hạn sử dụng không hợp lệ.". Quyền, 403, 404 truy cập chéo, `STORE_INACTIVE`, `VERSION_CONFLICT` giữ như hiện có. Không có endpoint mới.
+- Server không so sánh hạn với "hôm nay" (không cảnh báo, không chặn), nên không phụ thuộc múi giờ máy chủ.
+
+### 10.5 Rủi ro kỹ thuật cần dev chú ý
+- Lệch 1 ngày do múi giờ: web không dùng `toISOString()`/`new Date('yyyy-MM-dd')` để gửi/hiện hạn (đổi qua UTC làm lùi ngày); app không chuyển `DateTime` sang UTC. Gửi và hiện từ ngày/tháng/năm thuần.
+- Danh mục offline đã lưu trên máy từ trước không có trường hạn: đọc thiếu trường = null. Không cần ép tải lại toàn bộ vì mọi SP bắt đầu null và đổi hạn làm SP đồng bộ lại.
+
+### 10.6 Tiêu chí nghiệm thu (tester chuyển thành test case trong 05 ở T-1107)
+- HSD-AC1: Admin tạo SP không nhập hạn → DB `expiry_date` null; W08 ô HSD trống; A07, A11, A11b không có dòng HSD.
+- HSD-AC2: Admin tạo SP trên web với hạn 01/12/2026 → DB `2026-12-01`; mở lại W09 hiện `01/12/2026`; W08 hiện `01/12/2026`; quét trên app A07 hiện "HSD: 01/12/2026". Lặp trên A12 với 31/12/2026: không lệch ngày ở mọi nơi.
+- HSD-AC3: sửa hạn sang ngày khác → mọi nơi hiện ngày mới; nhật ký `catalog.product_update` có `changes.expiry_date` `{old,new}`.
+- HSD-AC4: xóa hạn (nút x trên W09, "Xóa hạn" trên A12) → DB null, không còn hiển thị; nhật ký có `{old: "...", new: null}`.
+- HSD-AC5: PUT không có khóa `expiryDate` → hạn giữ nguyên (API test).
+- HSD-AC6: nhập 31/02/2026, `abc`, năm 1999 hoặc 2100 → báo "Hạn sử dụng không hợp lệ", API 422 `errors.expiryDate`, DB không đổi.
+- HSD-AC7: ngày quá khứ (theo Q-22 mặc định) lưu được, hiển thị như ngày thường.
+- HSD-AC8: Staff cờ bật tạo SP kèm hạn trên A12 → `Pending`, có hạn; sửa hạn SP `Approved` → vẫn `Approved`. Staff cờ tắt thấy hạn ở A07/A11 nhưng PUT đổi hạn → 403.
+- HSD-AC9: Admin đặt hạn cho SP X trên web, app đồng bộ, tắt mạng, quét X → A07 offline hiện "HSD: dd/MM/yyyy" đúng ngày.
+- HSD-AC10: token cửa hàng A PUT hạn vào SP của cửa hàng B → 404, SP B không đổi.
+- HSD-AC11: "Lưu và thêm tiếp" trên W09 sau khi lưu SP có hạn → ô hạn của form mới trống.
+- HSD-AC12: hóa đơn, tem in (W11), sổ tồn không đổi so với trước GĐ11 (hồi quy nhanh tạo hóa đơn và in tem cho SP có hạn).
+
+### 10.7 Câu hỏi mở cho chủ dự án (chặn giao GĐ11; trả lời theo số, không trả lời = dùng mặc định đề xuất)
+- [ ] Q-22 Hạn đã qua (ngày trước hôm nay) khi nhập: (a) cho lưu, không cảnh báo; (b) cho lưu sau hộp xác nhận "Hạn sử dụng đã qua. Vẫn lưu?"; (c) chặn. **Đề xuất: (a)**, đơn giản nhất, không chặn việc ghi lại hạn của hàng đã có trên kệ.
+- [ ] Q-23 Hàng đã hết hạn có cần đánh dấu khi hiển thị (vd chữ đỏ "Đã hết hạn" ở A07, W08; chỉ hiển thị, vẫn bán được)? **Đề xuất: không**, chỉ hiện ngày đúng như yêu cầu. Nếu cần thì là vòng sau (so với ngày hôm nay giờ Việt Nam).
+- [ ] Q-24 Tem in (W11, chỉ SP không barcode) có in "HSD: dd/MM/yyyy" khi SP có hạn không? **Đề xuất: không** (tem dán kệ dùng lâu, hạn đổi theo lô thì tem sai).
+- [ ] Q-25 Bao bì chỉ ghi tháng/năm (vd "HSD 12/2026"): **Đề xuất:** chỉ nhập ngày đủ, người nhập tự chọn ngày cuối tháng; không thêm kiểu nhập tháng/năm.
+- [ ] Q-26 Xác nhận một SP chỉ một hạn: hàng cùng mã nhưng khác lô/khác hạn thì sửa đè hạn mới nhất. **Đề xuất: đúng như vậy**; quản lý theo lô (nhiều hạn, tồn theo lô) là tính năng lớn, gắn với F21 nhập hàng Sau MVP.
+- [ ] Q-27 Các tính năng liên quan KHÔNG làm lần này, cần thì đặt vòng sau: cảnh báo sắp hết hạn (thẻ ở W07, thông báo), lọc/sắp xếp danh sách theo hạn, chặn hoặc cảnh báo khi bán hàng hết hạn, báo cáo hàng hết hạn. **Đề xuất: giữ ngoài phạm vi.**
+
+### 10.8 Task GĐ11
+Xem docs/tasks.md mục GĐ11 (T-1101..T-1108).

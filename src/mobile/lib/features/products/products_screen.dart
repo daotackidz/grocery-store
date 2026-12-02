@@ -134,7 +134,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ProductInfo(product: p),
+                  ProductInfo(product: p, expiryLabel: 'Hạn sử dụng'),
                   if (ref.watch(canManageProductsProvider)) ...[
                     const SizedBox(height: AppSpacing.lg),
                     FilledButton(
@@ -323,7 +323,8 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                         ),
                         title: Text(p.name),
                         subtitle: Text(
-                          '${p.code} · ${p.trackStock ? 'Tồn ${p.stockQty}' : 'Không theo dõi tồn'}',
+                          '${p.code} · ${p.trackStock ? 'Tồn ${p.stockQty}' : 'Không theo dõi tồn'}'
+                          '${formatExpiry(p.expiryDate) == null ? '' : ' · HSD ${formatExpiry(p.expiryDate)}'}',
                         ),
                         trailing: Column(
                           mainAxisSize: MainAxisSize.min,

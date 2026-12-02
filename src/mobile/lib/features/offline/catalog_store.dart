@@ -40,11 +40,12 @@ class CatalogItem {
     this.approvalStatus,
     this.thumbUrl,
     this.imageUnavailable = false,
+    this.expiryDate,
   });
 
   final int id, unitId;
   final String code, name, unitName;
-  final String? barcode, scaleCode, approvalStatus, thumbUrl;
+  final String? barcode, scaleCode, approvalStatus, thumbUrl, expiryDate;
   final bool imageUnavailable;
   final num salePrice;
 
@@ -60,6 +61,7 @@ class CatalogItem {
     approvalStatus: j['approvalStatus'] as String?,
     thumbUrl: j['thumbUrl'] as String?,
     imageUnavailable: (j['imageUnavailable'] as bool?) ?? false,
+    expiryDate: j['expiryDate'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -74,6 +76,7 @@ class CatalogItem {
     'approvalStatus': approvalStatus,
     'thumbUrl': thumbUrl,
     'imageUnavailable': imageUnavailable,
+    'expiryDate': expiryDate,
   };
 }
 

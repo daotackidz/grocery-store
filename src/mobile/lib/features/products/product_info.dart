@@ -8,8 +8,16 @@ import 'product_api.dart';
 
 /// Khối thông tin sản phẩm dùng cho thẻ kết quả quét (A07) và chi tiết (A11b).
 class ProductInfo extends StatelessWidget {
-  const ProductInfo({super.key, required this.product, this.offline = false});
+  const ProductInfo({
+    super.key,
+    required this.product,
+    this.offline = false,
+    this.expiryLabel = 'HSD',
+  });
   final Product product;
+
+  /// A07 dùng "HSD", chi tiết A11b dùng "Hạn sử dụng".
+  final String expiryLabel;
 
   /// Dữ liệu offline: không có tồn nên ẩn dòng tồn.
   final bool offline;
@@ -57,6 +65,14 @@ class ProductInfo extends StatelessWidget {
           'Mã ${p.code}${p.barcode == null ? '' : ' · ${p.barcode}'}${p.categoryName.isEmpty ? '' : ' · ${p.categoryName}'}',
           style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
         ),
+        if (formatExpiry(p.expiryDate) != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            '$expiryLabel: ${formatExpiry(p.expiryDate)}',
+            key: const Key('product_expiry'),
+            style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+          ),
+        ],
         const SizedBox(height: AppSpacing.sm),
         if (offline)
           const SizedBox.shrink()

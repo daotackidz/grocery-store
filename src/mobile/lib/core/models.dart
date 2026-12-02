@@ -8,6 +8,12 @@ Color parseHexColor(String? hex) {
       : const Color(0xFFD97757);
 }
 
+/// `yyyy-MM-dd` -> `dd/MM/yyyy` bằng tách chuỗi để không lệch ngày theo múi giờ.
+String? formatExpiry(String? iso) {
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(iso ?? '');
+  return m == null ? null : '${m[3]}/${m[2]}/${m[1]}';
+}
+
 class StoreInfo {
   StoreInfo({
     required this.id,
@@ -147,6 +153,7 @@ class Product {
     this.imageUnavailable = false,
     this.scaleCode,
     this.scaleAmount,
+    this.expiryDate,
   });
 
   final int id, categoryId, unitId, version;
@@ -154,6 +161,9 @@ class Product {
   final String? barcode, approvalStatus, rejectReason, thumbUrl, imageUrl;
   final bool imageUnavailable;
   final String? scaleCode;
+
+  /// Ngày thuần `yyyy-MM-dd`, null = không có hạn.
+  final String? expiryDate;
 
   /// Chỉ có khi kết quả là giải mã tem cân: thành tiền theo tem.
   final num? scaleAmount;
@@ -182,5 +192,6 @@ class Product {
     imageUnavailable: (j['imageUnavailable'] as bool?) ?? false,
     scaleCode: j['scaleCode'] as String?,
     scaleAmount: j['scaleAmount'] as num?,
+    expiryDate: j['expiryDate'] as String?,
   );
 }

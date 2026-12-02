@@ -61,7 +61,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       await ref
           .read(authProvider.notifier)
           .changePassword(_cur.text, _new.text, _conf.text);
-      router.go(forced ? '/sell' : '/account');
+      router.go(forced ? '/products' : '/account');
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {

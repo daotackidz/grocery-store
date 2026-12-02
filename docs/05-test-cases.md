@@ -762,3 +762,67 @@ Ghi chú: web đăng nhập bằng token phiên của test_admin1 (do mật kh�
 | D10-07 | Trang sản phẩm: không lỗi CSP, ảnh SAS Azure hiển thị | Fail (BUG-050) |
 | D10-08 | In tem QR: xem trước, nút In | Pass |
 | D10-09 | Admin buộc đổi mật khẩu lần đầu qua web | Pass |
+
+## GĐ11 Hạn sử dụng (T-1107; BR-74, 00 mục 10.6, chủ dự án đã chốt Q-22..Q-27)
+Nền tảng: W = Web, A = App, API = curl, DB = psql. `$PSQL` = `psql postgresql://grocery:grocery_dev@localhost:5435/grocery`. SP thử đặt tên tiền tố `HSD-`. Ngày hiển thị `dd/MM/yyyy`; DB và API `yyyy-MM-dd`. Ngoài phạm vi (Q-27): cảnh báo sắp hết hạn, lọc/sắp xếp theo hạn, chặn bán hàng hết hạn, báo cáo; chỉ có ca kiểm "không có" (TC-HSD-30).
+
+Câu psql dùng chung:
+- Q1 hạn SP: `$PSQL -c "select id,code,name,expiry_date,approval_status,version,catalog_updated_at from products where name like 'HSD-%' order by id"`
+- Q2 nhật ký đổi hạn: `$PSQL -c "select created_at,username,action,changes->'expiry_date' from audit_logs where action='catalog.product_update' and entity_id='<id>' order by id desc limit 3"`
+- Q3 kiểu cột và ràng buộc: `$PSQL -c "select data_type,is_nullable from information_schema.columns where table_name='products' and column_name='expiry_date'"` (kỳ vọng `date`, YES); `$PSQL -c "select conname from pg_constraint where conname='ck_products_expiry_range'"`.
+
+### Nhóm nghiệm thu HSD-AC1..AC12
+| ID | Nền tảng | Tiêu chí | Bước | Dữ liệu | Kết quả mong đợi |
+|---|---|---|---|---|---|
+| TC-HSD-01 | W, DB | HSD-AC1, UC10-18 | `admin2` W09 tạo SP, bỏ trống ô HSD, Lưu; Q1; mở lại form; xem W08 | `HSD-KhongHan` | DB `expiry_date` null; ô HSD trống chữ mờ "Không có hạn"; cột HSD W08 trống |
+| TC-HSD-02 | A | HSD-AC1 | `nv1` quét/nhập mã SP `HSD-KhongHan`; mở A11, A11b | như trên | A07, A11, A11b không có dòng HSD |
+| TC-HSD-03 | W, DB | HSD-AC2, UC10-19 | Tạo SP đặt HSD bằng lịch, rồi lặp bằng gõ tay; Q1 | `01/12/2026` | DB `2026-12-01`; mở lại W09 `01/12/2026`; W08 `01/12/2026`; không lệch ngày |
+| TC-HSD-04 | A | HSD-AC2 | Quét SP của TC-HSD-03 (chế độ Tra giá và Bán hàng); xem A11, A11b | - | A07 "HSD: 01/12/2026"; A11 dòng phụ "HSD 01/12/2026"; A11b dòng "Hạn sử dụng" `01/12/2026` |
+| TC-HSD-05 | A, DB | HSD-AC2, UC18-8 | `admin` trên A12 thêm SP, chọn HSD qua lịch tiếng Việt, Lưu | `31/12/2026` | DB `2026-12-31`; A07, A11, A11b, W08, W09 cùng `31/12/2026`; biên cuối năm không lệch |
+| TC-HSD-06 | W, A, DB | HSD-AC3, UC11-7 | Sửa hạn SP có hạn sang ngày khác, Lưu; Q1, Q2; xem W08, W09, A07, A11, A11b | `01/12/2026` thành `15/01/2027` | Mọi nơi hiện ngày mới; audit `changes.expiry_date` = `{old:"2026-12-01",new:"2027-01-15"}`; `catalog_updated_at` đổi |
+| TC-HSD-07 | W, DB | HSD-AC4, UC11-8 | W09 bấm nút x ở ô HSD, Lưu; Q1, Q2 | SP có hạn | DB null; hết hiển thị ở W08/W09; audit `{old:"yyyy-MM-dd",new:null}` |
+| TC-HSD-08 | A, DB | HSD-AC4, UC18-9 | A12 sửa SP có hạn, bấm "Xóa hạn", Lưu; Q1, Q2 | SP có hạn | DB null; A07/A11/A11b không còn dòng HSD; audit như TC-HSD-07 |
+| TC-HSD-09 | API, DB | HSD-AC5, UC11-9 | PUT `/api/products/{id}` đúng `version`, body không có khóa `expiryDate` (chỉ đổi tên); Q1 | SP có hạn | 200; `expiryDate` phản hồi và DB giữ nguyên; audit không có `changes.expiry_date` |
+| TC-HSD-10 | API, DB | HSD-AC4 | PUT body có `"expiryDate": null` | SP có hạn | 200, DB null |
+| TC-HSD-11 | W, API, DB | HSD-AC6, UC10-20 | Tạo SP với từng giá trị sai (W gõ tay; API gửi `expiryDate`) | `31/02/2026` (`2026-02-31`), `abc`, `1999-12-31`, `2100-01-01`, `2026-13-01`, `2026-2-1`, `""` | W: "Hạn sử dụng không hợp lệ" tại ô, không lưu; API 422 `errors.expiryDate`; DB không có SP mới |
+| TC-HSD-12 | API, DB | UC11-10 | PUT hạn sai như TC-HSD-11 vào SP có hạn | SP hạn `2026-12-01` | 422 `errors.expiryDate`; DB giữ `2026-12-01`, `version` không tăng |
+| TC-HSD-13 | API, DB | BR-74 biên | POST hạn đúng biên | `2000-01-01`, `2099-12-31`, `2028-02-29` | 201, DB lưu đúng ngày; Q3 có `ck_products_expiry_range` |
+| TC-HSD-14 | W, DB | HSD-AC7, UC10-21, Q-22 | Tạo SP với hạn đã qua | `01/01/2020` | Lưu được, không cảnh báo/hộp xác nhận; hiển thị như ngày thường ở W08, W09 |
+| TC-HSD-15 | A | HSD-AC7, Q-23 | Quét SP hạn đã qua: A07, A11, A11b; thêm vào giỏ, thanh toán | `01/01/2020` | Hiện "HSD: 01/01/2020" như ngày thường, không nhãn/màu "Đã hết hạn", vẫn bán được |
+| TC-HSD-16 | A, DB | HSD-AC8, UC18-10 | `nv2` (cờ bật) A12 tạo SP kèm hạn; Q1 | `31/12/2026` | `approval_status` Pending, có hạn |
+| TC-HSD-17 | A, DB | HSD-AC8, UC18-10 | `nv2` sửa hạn SP `Approved`; Q1 | SP Approved | Vẫn `Approved`, hạn mới lưu, không cần duyệt lại (BR-60) |
+| TC-HSD-18 | A, API | HSD-AC8, UC18-11 | `nv1` (cờ tắt) xem A07/A11/A11b; PUT đổi hạn bằng token `nv1` | SP có hạn | Thấy hạn, không có nút sửa; PUT 403; DB không đổi |
+| TC-HSD-19 | A, W, DB | HSD-AC9, UC18-12 | `admin2` đặt hạn cho SP X trên web; app `nv1` đồng bộ; tắt mạng (adb `svc wifi disable`, `svc data disable`); quét X. Sau đó xóa hạn trên web, đồng bộ, tắt mạng, quét lại | X hạn `20/06/2027` | A07 offline "HSD: 20/06/2027" đúng ngày; sau khi xóa hạn và đồng bộ không còn dòng HSD |
+| TC-HSD-20 | A | BR-65 tương thích | Máy đã có danh mục offline cũ chưa có trường hạn (cập nhật lên bản GĐ11, giữ dữ liệu), tắt mạng, quét SP chưa đặt hạn | - | Không lỗi/crash; không có dòng HSD (thiếu trường = null) |
+| TC-HSD-21 | API, DB | HSD-AC10 | Token cửa hàng A (`admin2`) PUT hạn vào id SP của cửa hàng B (`TH02`); Q1 trên SP B | `expiryDate` bất kỳ | 404; hạn SP B không đổi |
+| TC-HSD-22 | W | HSD-AC11, UC10-22 | Tạo SP có hạn bằng "Lưu và thêm tiếp" | `01/12/2026` | Form mới mở, ô HSD trống |
+| TC-HSD-23 | W | UC10-23, Q-24 | Tạo SP không barcode có hạn; xem trước và in tem W11 | SP không barcode có hạn | Tem không in HSD; tem giữ nguyên tên, giá `đ`, QR |
+| TC-HSD-24 | W, A, DB | HSD-AC12, HSD-10 | Bán SP có hạn trên app (1 món, thanh toán); xem hóa đơn W14/W15, A13, sổ tồn; so với SP không hạn; `\d invoice_items` | SP có hạn | Hóa đơn không có hạn; tồn, sổ tồn, giá đúng như thường; `invoice_items` không có cột hạn |
+| TC-HSD-25 | W | HSD-AC12 | Tạo hóa đơn từ web (nếu có) hoặc xem W14/W15 hóa đơn cũ sau migration | - | Hóa đơn cũ hiển thị như trước GĐ11, không lỗi |
+
+### Nhóm bổ sung từ TCCN và rủi ro
+| ID | Nền tảng | TCCN | Bước | Dữ liệu | Kết quả mong đợi |
+|---|---|---|---|---|---|
+| TC-HSD-26 | W, DB | UC11-11, Q-26 | Sửa SP có hạn cũ sang hạn lô mới, Lưu | `01/12/2026` thành `01/06/2027` | Hạn cũ bị ghi đè; DB chỉ 1 giá trị; không có UI nhiều hạn |
+| TC-HSD-27 | W | UC11-10 | W09 sửa hạn thành ngày sai, Lưu | `31/02/2026` | "Hạn sử dụng không hợp lệ", API 422, DB không đổi |
+| TC-HSD-28 | A | UC18-13 | A12 (thêm và sửa): ngày sai nếu có ô gõ; ngày chọn qua lịch | ngày sai / hợp lệ | Ngày sai: "Hạn sử dụng không hợp lệ", không lưu; ngày hợp lệ lưu đúng |
+| TC-HSD-29 | A, DB | UC19-16, Q-25 | Quét mã lạ, form tạo nhanh: (a) bỏ trống HSD; (b) nhập `01/12/2026`; (c) bao bì "12/2026" nhập `31/12/2026` | mỗi lần một mã lạ mới | Ô "Hạn sử dụng" tùy chọn, thu gọn, mặc định trống, không bắt buộc; (a) null; (b) `2026-12-01`; (c) `2026-12-31`; không có kiểu nhập tháng/năm |
+| TC-HSD-30 | W, A | Q-23, Q-27 | Rà W07, W08, W09, A07, A11, A11b với SP hạn đã qua và hạn gần | - | Không nhãn/màu "Đã hết hạn", không cảnh báo sắp hết hạn, không lọc/sắp xếp theo hạn, không báo cáo hạn |
+| TC-HSD-31 | W | 00 mục 10.2 | Cột HSD W08 ở 1366, 1280, 1024 px | SP có hạn và không hạn | Hiện/ẩn cột theo quy tắc designer chốt, không vỡ bố cục, không cuộn ngang trang; trống khi không hạn |
+| TC-HSD-32 | W, DB | 00 mục 10.5 | Đổi múi giờ trình duyệt (DevTools Sensors) sang UTC-8 rồi UTC+9, tạo SP hạn `01/12/2026`, mở lại; Q1 | `01/12/2026` | Luôn `2026-12-01`, không lùi/tiến 1 ngày |
+| TC-HSD-33 | API | 04 mục 10.8 | GET danh sách, theo id, lookup, `/mine`; phản hồi POST/PUT/approve/attach barcode | SP có hạn và không hạn | Có khóa `expiryDate`: chuỗi `yyyy-MM-dd` hoặc null |
+| TC-HSD-34 | API, DB | 00 mục 10.3 | Ghi mốc; đổi hạn SP; GET `/api/catalog/sync?since=<mốc>`; sau đó chỉ bán SP khác và sync lại | - | SP đổi hạn nằm trong `upserts` kèm `expiryDate` mới; bán hàng (đổi tồn) không đưa SP vào upserts |
+| TC-HSD-35 | DB | 00 mục 10.3 | Q3; `select count(*) from products where expiry_date is not null` ngay sau migration, trước khi thử | - | Cột `date`, nullable, có `ck_products_expiry_range`; SP có sẵn đều null |
+| TC-HSD-36 | API, DB | 00 mục 10.4 | PUT đổi hạn với `version` cũ | - | 409 `VERSION_CONFLICT`; DB không đổi |
+| TC-HSD-37 | W, A | Hồi quy nhanh | Tạo SP không hạn, quét, thanh toán, in tem; xem console và request | - | Luồng cũ không đổi; không console error, không 4xx/5xx ngoài dự kiến |
+
+Kết quả chạy T-1108 (2026-12-02, DEV: API 5080 bản mới, web ng serve 4200 Chrome 1280 và 1024, app emulator Pixel_7 bản debug applicationId .dev, DB qua docker exec grocery-db psql vì máy không có psql; bằng chứng docs/test-evidence/T1108-*):
+- Pass: TC-HSD-03 (gõ tay và lịch, W), 05 (nv A12 lịch 31/12/2026 -> DB 2026-12-31), 06, 07 (audit {old,new}), 09, 10, 12, 13, 14, 15 (A11, A11b hiện như thường), 17 (API), 18 (API 403), 19 (A07 offline HSD 20/06/2027, xóa hạn rồi đồng bộ không còn dòng), 21, 22, 23, 24 (hóa đơn không có cột/khóa hạn; sync không đưa SP bán vào upserts), 25, 26, 30 (không nhãn hết hạn/lọc/sắp xếp), 33 (list, id, /mine, sync, POST, PUT có khóa expiryDate; lookup theo mã SP cần tham số khác, xem ghi chú), 34, 35 (104 SP cũ đều null; cột date YES; ck_products_expiry_range), 36, 01 (W: ô trống "Không có hạn"; W08 cột HSD trống), 02, 04 (A07 online chưa chụp riêng, A11 dòng "HSD dd/MM/yyyy", A11b "Hạn sử dụng: dd/MM/yyyy"), 37 (web: không console error, không 4xx/5xx; app quét và hóa đơn qua API).
+- Fail: TC-HSD-11 (W), TC-HSD-27 (BUG-051: gõ tay ngày sai bị ô xóa im lặng, lưu thành không hạn, không có lỗi "Hạn sử dụng không hợp lệ"; phía API 422 đạt), TC-HSD-31 (BUG-052: 1024 px bảng cuộn ngang trong khung, thiếu dòng phụ "Danh mục · Đơn vị"; 1280 đạt).
+- Không chạy / chưa đủ: TC-HSD-08 (A12 nút "Xóa hạn" chỉ có widget test expiry_test.dart 8/8 pass), 16 (nv2 tạo SP), 20 (offline cũ không có trường hạn), 28, 29 (form tạo nhanh), 32 (Chrome MCP không có đổi múi giờ; chỉ rà code dateToIso dùng thành phần ngày cục bộ), 12/18 giao diện nv1; app sau khi emulator treo và khởi động lại kẹt ở splash (xem docs/bugs.md T-1108).
+- flutter test integration_test: không Pass (lần 1: 2 pass, 3 fail vì không thấy key manual_entry trên màn quét sau cài mới; lần 2 các tệp "Connection closed before test suite loaded"; nghi môi trường emulator/quyền camera, chưa xác định lỗi app).
+
+Retest T-1108 (2026-12-02, sau sửa BUG-051, BUG-052; DEV, Chrome 1024/1280, emulator Pixel_7 app .dev; bằng chứng T1108-*-retest.png):
+- Pass: TC-HSD-11 (W gõ 31/02/2026 tạo SP: lỗi tại ô, DB không có SP), 27 (W09 sửa SP id 118: lỗi, không lưu, DB 2026-12-31 version 1), 31 (1024: container 887/887 không cuộn ngang, nút Xóa trong khung, có dòng phụ "Danh mục · Đơn vị"; 1280: cột HSD hiện, nút không bị cắt, scroll dư 9 px), 08 (nv2 A12 bấm x rồi Lưu: DB null, audit {old:"2026-12-01",new:null}, version 2, vẫn Approved), 16 (nv2 tạo SP SP000115 hạn 2026-12-31: Pending), 28 (A12 lịch chế độ nhập: 31/02/2026 báo "Định dạng không hợp lệ." không đóng; 31/12/2026 lưu đúng), 29 ("Hạn sử dụng" trong "Thêm chi tiết", mặc định trống; (a) null, (b) 2026-12-01; (c) 31/12 đã chứng minh ở TC-HSD-05/16), 12 và 18 giao diện nv1 (A11/A11b thấy HSD, không có nút Sửa), 37 hồi quy (tạo SP web, quét TH01:SP000112 A07 "HSD: 31/12/2026", mã lạ -> form tạo nhanh -> lưu, in tem W11 không HSD, console không lỗi).
+- Chỉ rà code (chưa chạy thật): TC-HSD-20 (models.dart, catalog_store.dart đọc `as String?`, thiếu trường là null), TC-HSD-32 (Chrome MCP không đổi múi giờ).
+- Fail: không. Không chạy flutter test integration_test theo chỉ đạo.

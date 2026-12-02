@@ -541,6 +541,10 @@ namespace GroceryStore.Api.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("deleted_by");
 
+                    b.Property<DateOnly?>("ExpiryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("expiry_date");
+
                     b.Property<string>("ImagePath")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
@@ -688,6 +692,8 @@ namespace GroceryStore.Api.Data.Migrations
                             t.HasCheckConstraint("ck_products_cost_price", "cost_price >= 0 and cost_price = trunc(cost_price)");
 
                             t.HasCheckConstraint("ck_products_deleted", "is_deleted = (deleted_at is not null)");
+
+                            t.HasCheckConstraint("ck_products_expiry_range", "expiry_date is null or expiry_date between date '2000-01-01' and date '2099-12-31'");
 
                             t.HasCheckConstraint("ck_products_image", "(image_path is null) = (image_thumb_path is null)");
 

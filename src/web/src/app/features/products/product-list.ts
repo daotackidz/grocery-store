@@ -14,7 +14,7 @@ import { AuthService } from '../../core/auth.service';
 import { VndPipe } from '../../core/format';
 import { toList, toProblem } from '../../core/problem';
 import { StockAdjustDialog } from '../stock/stock-adjust-dialog';
-import { Paged, Product, stockStatus } from './product.models';
+import { formatIsoDate, Paged, Product, stockStatus } from './product.models';
 
 @Component({
   selector: 'app-product-list',
@@ -31,6 +31,7 @@ export class ProductList {
   private route = inject(ActivatedRoute);
 
   readonly stockStatus = stockStatus;
+  readonly formatIsoDate = formatIsoDate;
   readonly noLabelHint = 'Sản phẩm đã có mã vạch, không cần in tem';
   // BR-06a: sản phẩm có barcode không được chọn để in tem
   readonly pendingHint = 'Sản phẩm chờ duyệt, chưa in tem được';

@@ -58,6 +58,7 @@ Future<void> pumpApp(WidgetTester t, {required bool Function() found}) async {
     ),
   );
   await t.pumpAndSettle();
+  await openSellMode(t);
 }
 
 Future<void> manual(WidgetTester t, String code) async {

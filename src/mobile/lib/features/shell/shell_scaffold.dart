@@ -6,7 +6,7 @@ import '../../core/auth.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
 
-const _titles = ['Bán hàng', 'Sản phẩm', 'Hóa đơn', 'Tài khoản'];
+const _titles = ['Sản phẩm', 'Bán hàng', 'Hóa đơn', 'Tài khoản'];
 
 class ShellScaffold extends ConsumerWidget {
   const ShellScaffold({super.key, required this.shell});
@@ -82,14 +82,14 @@ class ShellScaffold extends ConsumerWidget {
             shell.goBranch(i, initialLocation: i == shell.currentIndex),
         destinations: const [
           NavigationDestination(
-            key: Key('nav_sell'),
-            icon: Icon(Icons.qr_code_scanner),
-            label: 'Bán hàng',
-          ),
-          NavigationDestination(
             key: Key('nav_products'),
             icon: Icon(Icons.inventory_2_outlined),
             label: 'Sản phẩm',
+          ),
+          NavigationDestination(
+            key: Key('nav_sell'),
+            icon: Icon(Icons.qr_code_scanner),
+            label: 'Bán hàng',
           ),
           NavigationDestination(
             key: Key('nav_invoices'),

@@ -42,7 +42,7 @@ class _StoreSelectScreenState extends ConsumerState<StoreSelectScreen> {
       final router = GoRouter.of(context);
       await ref.read(authProvider.notifier).selectStore(id);
       if (switching) await ref.read(cartProvider.notifier).clear();
-      router.go('/sell');
+      router.go('/products');
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {

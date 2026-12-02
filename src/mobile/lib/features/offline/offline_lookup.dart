@@ -44,6 +44,7 @@ Product _toProduct(CatalogItem i, {num? scaleAmount}) => Product(
   imageUnavailable: i.imageUnavailable,
   scaleCode: i.scaleCode,
   scaleAmount: scaleAmount,
+  expiryDate: i.expiryDate,
 );
 
 Product offlineProduct(CatalogItem i) => _toProduct(i);

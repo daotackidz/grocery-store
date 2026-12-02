@@ -6,6 +6,7 @@
 /* BUG-002: giá và nhãn tồn không xuống dòng, tên tối đa 2 dòng; bảng cuộn ngang trong khung bảng */
 .nw { white-space: nowrap; }
 .tnum-l { font-variant-numeric: tabular-nums; font-weight: 600; }
+.tnum-d { font-variant-numeric: tabular-nums; }
 .name-cell { white-space: normal !important; min-width: 200px; max-width: 320px; }
 .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; }
 /* BUG-046: host inline-flex nằm trong dòng chữ nên cộng khoảng trắng dưới ảnh; ô ảnh 48 + padding 4+4 = 56 */
@@ -15,3 +16,10 @@
 .barcode { display: block; font-size: 12px; line-height: 16px; color: var(--app-text-muted); }
 /* BUG-029/031: <= 1400 px ẩn Danh mục, Đơn vị để cột Hành động luôn thấy đủ */
 @media (max-width: 1400px) { :host ::ng-deep .hide-md { display: none; } }
+/* BUG-052: dòng phụ "Danh mục · Đơn vị" chỉ hiện khi hai cột bị ẩn; <= 1100 px thu cột tên và padding để không cuộn ngang */
+.meta-sub { display: none; font-size: 12px; line-height: 16px; color: var(--app-text-muted); }
+@media (max-width: 1400px) { .meta-sub { display: block; } }
+@media (max-width: 1100px) {
+  .name-cell { min-width: 140px; }
+  :host ::ng-deep .p-datatable-table-container th, :host ::ng-deep .p-datatable-table-container td { padding-left: 8px; padding-right: 8px; }
+}

@@ -138,6 +138,7 @@ public class Product : BaseEntity, IStoreOwned, ISoftDelete
     public DateTime? ReviewedAt { get; set; }
     public string? RejectReason { get; set; }
     public string? ScaleCode { get; set; }
+    public DateOnly? ExpiryDate { get; set; }
     public string? ImagePath { get; set; }
     public string? ImageThumbPath { get; set; }
     public string? ImageStorage { get; set; }

@@ -198,6 +198,20 @@ public class AuthTests(PostgresFixture pg) : ApiTestBase(pg)
     }
 
     [Fact]
+    public async Task Second_login_keeps_the_first_session_and_logout_ends_only_its_own()
+    {
+        var first = await LoginAsync("admin");
+        var second = await LoginAsync("admin");
+        Assert.Equal(HttpStatusCode.OK, (await Get("/api/me", first.AccessToken)).StatusCode);
+        var refreshed = await Post("/api/auth/refresh", new { refreshToken = first.RefreshToken });
+        Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
+
+        await Post("/api/auth/logout", new { refreshToken = second.RefreshToken }, second.AccessToken);
+        var firstNow = (await refreshed.Content.ReadFromJsonAsync<AuthResponse>())!;
+        Assert.Equal(HttpStatusCode.OK, (await Post("/api/auth/refresh", new { refreshToken = firstNow.RefreshToken })).StatusCode);
+    }
+
+    [Fact]
     public async Task Logout_revokes_the_refresh_token_and_writes_one_Success_row()
     {
         var login = await LoginAsync("admin2");

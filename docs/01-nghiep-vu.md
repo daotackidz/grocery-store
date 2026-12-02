@@ -136,7 +136,7 @@ Ghi chú: MVP chỉ gồm F20 (tồn + điều chỉnh) để bán trừ tồn �
 - BR-15: Mỗi sản phẩm một đơn vị tính (ví dụ: gói, chai, kg). Quy đổi đơn vị (thùng/lốc) là Sau MVP.
 
 ### 4.4 Tồn kho khi bán
-- BR-16: Mỗi sản phẩm có `stock_qty` số nguyên (MVP). Có cờ `track_stock` (mặc định bật).
+- BR-16: Mỗi sản phẩm có `stock_qty` số nguyên (MVP). Có cờ `track_stock` (mặc định TẮT khi thêm sản phẩm, đổi 2026-12-01; dữ liệu cũ đã chuyển sang tắt, người dùng tự bật cho sản phẩm cần theo dõi).
 - BR-16a: Đổi cờ `track_stock` khi tồn khác 0 phải kèm một dòng sổ tồn loại `Adjust` để giữ BR-20a (tồn = tổng thay đổi trong sổ): tắt theo dõi thì hệ thống ghi dòng `Adjust` đưa tồn về 0 (lý do "Tắt theo dõi tồn", hiển thị cảnh báo trước khi lưu); bật lại thì người dùng nhập tồn hiện có, nếu > 0 ghi dòng `Adjust` tương ứng (lý do "Bật theo dõi tồn"). Khi tồn đang 0 thì không cần dòng sổ.
 - BR-17: Lưu hóa đơn thành công thì trừ tồn các món `track_stock` trong cùng một giao dịch. Lưu lỗi thì không trừ.
 - BR-18: Tồn không đủ: app cảnh báo "Tồn còn N" nhưng vẫn cho bán, tồn có thể âm (mặc định, CH-05). Báo cáo/tồn hiển thị màu cảnh báo khi <= 0.
@@ -170,7 +170,8 @@ Ghi chú: MVP chỉ gồm F20 (tồn + điều chỉnh) để bán trừ tồn �
 ### 4.8 Tài khoản
 - BR-37: Đăng ký công khai chỉ mở khi hệ thống chưa có tài khoản nào (tạo SuperAdmin + cửa hàng đầu tiên). Sau đó endpoint đăng ký đóng (trả 403/404); Admin/SuperAdmin mới chỉ do SuperAdmin tạo (UC-25).
 - BR-38: Mật khẩu >= 8 ký tự, gồm chữ và số; lưu băm (không lưu bản rõ). Sai mật khẩu 5 lần liên tiếp khóa tạm 15 phút.
-- BR-39: Phiên: access token ngắn hạn + refresh token; app giữ phiên đến khi đăng xuất hoặc refresh hết hạn (30 ngày). Đăng xuất thu hồi refresh token. Tài khoản bị khóa hoặc đổi mật khẩu: thu hồi toàn bộ refresh token.
+- BR-39: Phiên: access token ngắn hạn + refresh token; app giữ phiên đến khi đăng xuất hoặc refresh hết hạn (30 ngày). Một tài khoản được đăng nhập đồng thời trên nhiều thiết bị (web và app): đăng nhập mới không đăng xuất phiên cũ, mỗi thiết bị có refresh token riêng (chốt 2026-12-01). Đăng xuất chỉ thu hồi refresh token của thiết bị đó. Tài khoản bị khóa hoặc đổi mật khẩu: thu hồi toàn bộ refresh token.
+- BR-39a (2026-12-01): App có thanh điều hướng dưới theo thứ tự Sản phẩm, Bán hàng, Hóa đơn, Tài khoản; mở app, đăng nhập, đổi cửa hàng thì vào tab Sản phẩm (riêng mở app khi mất mạng vẫn vào màn Quét, BR-64). Màn Quét ở tab Bán hàng có 2 chế độ Tra giá | Bán hàng, mặc định Tra giá; thanh giỏ chỉ hiện ở chế độ Bán hàng.
 - BR-40: Mỗi cửa hàng phải luôn còn ít nhất 1 Admin hoạt động: không cho khóa/gỡ Admin cuối cùng của một cửa hàng, và Admin không tự khóa mình nếu là Admin cuối.
 - BR-41: Một Admin có thể thuộc nhiều cửa hàng. Sau đăng nhập: thuộc đúng 1 cửa hàng thì vào thẳng; thuộc nhiều thì bắt buộc chọn cửa hàng trước khi thao tác. Staff vào thẳng cửa hàng của mình.
 - BR-42: Token phiên mang cửa hàng đang chọn (`store_id`); đổi cửa hàng cấp lại token. Mọi truy vấn API lọc theo `store_id` của token, không nhận `store_id` tùy ý từ client cho dữ liệu nghiệp vụ.
@@ -201,7 +202,7 @@ Duyệt sản phẩm (CH-34):
 - BR-63: Sản phẩm `Pending` đang nằm trong giỏ khi bị từ chối: thanh toán báo món không còn bán (UC12-4).
 Tra giá offline (CH-35):
 - BR-64: Offline chỉ để TRA GIÁ (đọc). Khi không có mạng, KHÔNG cho: thêm vào giỏ, thanh toán, tạo/sửa sản phẩm, đồng bộ tồn; các nút này vô hiệu kèm "Cần kết nối mạng". Giỏ đang có giữ nguyên. Bán/tạo/sửa offline là F26 Sau MVP. Đăng nhập cần mạng; mở app khi phiên còn hạn (BR-39) mà mất mạng thì vào thẳng màn Quét chế độ offline.
-- BR-65: Danh mục offline (chỉ cửa hàng đang chọn, sản phẩm chưa xóa, không `Rejected`): `id`, `code`, `barcode`, `scale_code`, tên, đơn vị, giá bán, `approval_status`, đường dẫn ảnh nhỏ. KHÔNG có giá nhập, tồn, số liệu hóa đơn. Cấu hình mã cân của cửa hàng được tải kèm để giải mã tem cân offline. Lưu trong kho cục bộ của app, xóa khi: đăng xuất, đổi cửa hàng, Staff bị chuyển/khóa/đổi mật khẩu thu hồi phiên (xóa ở lần mở app có mạng kế tiếp).
+- BR-65: Danh mục offline (chỉ cửa hàng đang chọn, sản phẩm chưa xóa, không `Rejected`): `id`, `code`, `barcode`, `scale_code`, tên, đơn vị, giá bán, `approval_status`, đường dẫn ảnh nhỏ, hạn sử dụng (BR-74, có thể trống). KHÔNG có giá nhập, tồn, số liệu hóa đơn. Cấu hình mã cân của cửa hàng được tải kèm để giải mã tem cân offline. Lưu trong kho cục bộ của app, xóa khi: đăng xuất, đổi cửa hàng, Staff bị chuyển/khóa/đổi mật khẩu thu hồi phiên (xóa ở lần mở app có mạng kế tiếp).
 - BR-66: Đồng bộ: lần đầu (hoặc sau khi xóa) tải toàn bộ; sau đó tải gia tăng theo mốc `updated_since` (API trả sản phẩm đổi và danh sách id bị xóa/từ chối). Chạy khi: đăng nhập/chọn cửa hàng, mở app có mạng, app trở lại foreground nếu lần đồng bộ cuối > 15 phút, kéo-để-làm-mới, và ngay sau khi chính app tạo/sửa sản phẩm. Áp dụng nguyên tử: lỗi giữa chừng thì giữ nguyên dữ liệu cũ.
 - BR-67: Tuổi dữ liệu: luôn hiện "Cập nhật lúc HH:mm dd/MM" ở chế độ offline; quá 24 giờ hiện cảnh báo vàng "Giá có thể đã cũ"; quá 7 ngày không cho tra offline, báo "Dữ liệu offline đã quá 7 ngày, hãy kết nối mạng". Giá hiện offline có nhãn "Giá offline".
 - BR-68: Coi là offline khi không có kết nối mạng hoặc API không trả lời trong 3 giây hoặc trả 5xx/lỗi kết nối; lỗi 4xx (401/403/404 nghiệp vụ) KHÔNG chuyển offline. Tra cứu offline dùng đúng logic BR-04, BR-02a, BR-04b, BR-53/54 trên dữ liệu cục bộ. Có mạng trở lại thì tự quay về online (không cần đăng nhập lại).
@@ -211,6 +212,19 @@ Tra giá offline (CH-35):
 - BR-72 (vòng 11): Kho lưu ảnh: Azure Blob Storage (chủ dự án đã có tài khoản Microsoft). Cấu hình qua chuỗi kết nối/khóa Azure ở máy chủ, không đưa vào mã nguồn hay app. Môi trường dev chưa có khóa Azure thì tự dùng ổ đĩa (`./storage/product-images`) như hiện tại; hành vi nghiệp vụ (BR-69..71) giống nhau ở cả hai. Ảnh đã có trên ổ đĩa KHÔNG được chuyển sang Azure (CH-43 đã chốt): khi bật Azure ở môi trường thật, sản phẩm đang có ảnh ổ đĩa coi như chưa có ảnh ("Không có ảnh") và cần chụp/tải lại. Container Azure riêng tư (CH-41 đã chốt): API kiểm quyền (xác thực, đúng cửa hàng) rồi cấp link SAS chỉ đọc có hạn khoảng 10 phút; người ngoài/không có link hợp lệ không xem được ảnh; không có link công khai. Thay hoặc xóa ảnh thì xóa ngay blob cũ (cả ảnh nhỏ) trên Azure (CH-42 đã chốt).
 - BR-73 (vòng 11): Mất mạng trên app: tra được mọi thông tin sản phẩm từ danh mục offline (BR-65, UC-30) trừ ảnh; ô ảnh hiện "Không có ảnh", không báo lỗi, không hộp thoại, không lưu sẵn/đệm ảnh trên máy. Có mạng lại thì ảnh hiện bình thường.
 - BR-71: Hiển thị: web (cột ảnh nhỏ ở danh sách, xem lớn ở form/chi tiết, ảnh giúp Admin duyệt); app (thẻ thông tin khi quét, kết quả tìm tên, dòng giỏ, form sản phẩm, danh sách duyệt). Chưa có ảnh thì hiện hình mẫu. Ảnh không nằm trong danh mục offline và app không lưu sẵn ảnh trên máy; khi mất mạng ô ảnh hiện "Không có ảnh", không báo lỗi (BR-73). Tem in và hóa đơn không in ảnh. Sản phẩm xóa mềm/`Rejected`: không hiện ảnh trong danh sách; hóa đơn cũ không cần ảnh.
+- BR-74 (GĐ11, 2026-12-02; chủ dự án đã chốt Q-22..Q-27, đặc tả gốc 00 mục 10):
+  - Dữ liệu: mỗi sản phẩm có 0 hoặc 1 "Hạn sử dụng" (HSD), tùy chọn ở mọi nơi tạo/sửa (W09, A12, tạo nhanh từ mã lạ). Là ngày lịch (không giờ, không múi giờ), lưu dạng ngày (ngoại lệ có chủ đích của quy tắc timestamptz); hiển thị `dd/MM/yyyy`, nhãn "HSD"; không có hạn thì không hiện gì (form: ô trống, chữ mờ "Không có hạn").
+  - Kiểm tra: ngày phải có thật (31/02 bị từ chối), trong 01/01/2000..31/12/2099; sai thì báo "Hạn sử dụng không hợp lệ", không lưu (API 422 `errors.expiryDate`). Ngày đã qua: cho lưu, không cảnh báo, hiển thị như ngày thường (Q-22).
+  - Không có nhãn/màu "Đã hết hạn" ở bất kỳ đâu (Q-23). Tem in (W11) không in hạn (Q-24).
+  - Bao bì chỉ ghi tháng/năm: người nhập tự nhập ngày cuối tháng; không có kiểu nhập tháng/năm (Q-25).
+  - Mỗi SP một hạn: hàng về lô mới thì sửa đè hạn mới nhất; không quản lý theo lô (Q-26, thuộc F21 Sau MVP).
+  - Sửa/xóa: trong form Sửa, xóa hạn = về "không có hạn". PUT không có khóa `expiryDate` thì giữ nguyên hạn.
+  - Quyền và duyệt: theo quyền thêm/sửa sản phẩm hiện có (Admin/SuperAdmin, Staff cờ `can_manage_products` bật; Staff cờ tắt chỉ xem, đổi hạn thì 403); mọi vai trò xem được hạn. Staff tạo SP kèm hạn vẫn `Pending` (BR-58); Staff sửa hạn SP `Approved` không cần duyệt lại (BR-60). W22 không có ô hạn.
+  - Hiển thị: W08 cột "HSD"; A07 (online và offline) dòng "HSD: dd/MM/yyyy"; A11 dòng phụ "HSD dd/MM/yyyy"; A11b dòng "Hạn sử dụng"; chỉ hiện khi có hạn.
+  - Offline: hạn nằm trong danh mục offline (BR-65); đổi/xóa hạn làm SP được đồng bộ gia tăng (BR-66).
+  - Nhật ký: sửa hạn ghi trong `catalog.product_update`, `changes.expiry_date` = `{old,new}` (`yyyy-MM-dd` hoặc null); không thêm thao tác mới.
+  - Không đổi: hóa đơn (không chụp hạn), sổ tồn, tồn, giá, tem in, tra cứu/tìm kiếm (không tìm theo hạn).
+  - Ngoài phạm vi (Q-27): cảnh báo sắp hết hạn, lọc/sắp xếp theo hạn, chặn/cảnh báo khi bán hàng hết hạn, báo cáo hàng hết hạn.
 
 ## 5. Use case
 Quy ước: mỗi use case có Tác nhân, Tiền điều kiện, Luồng chính (các bước), Luồng thay thế/ngoại lệ và TCCN dạng Given/When/Then. Mã TCCN: `UCxx-n`.
@@ -231,7 +245,7 @@ Quy ước: mỗi use case có Tác nhân, Tiền điều kiện, Luồng chính
 
 #### UC-02 Đăng nhập (Web, App)
 - Tác nhân: SuperAdmin, Admin, Staff. Tiền: tài khoản hoạt động.
-- Luồng chính: 1) Mở web/app. 2) Nhập tên đăng nhập, mật khẩu. 3) Bấm Đăng nhập. 4) Staff: vào thẳng cửa hàng của mình. Admin thuộc 1 cửa hàng: vào thẳng. Admin thuộc nhiều cửa hàng: hiện màn "Chọn cửa hàng" (UC-24), chọn xong mới cấp token theo cửa hàng và vào màn hình chính (Web: tổng quan; App: màn quét).
+- Luồng chính: 1) Mở web/app. 2) Nhập tên đăng nhập, mật khẩu. 3) Bấm Đăng nhập. 4) Staff: vào thẳng cửa hàng của mình. Admin thuộc 1 cửa hàng: vào thẳng. Admin thuộc nhiều cửa hàng: hiện màn "Chọn cửa hàng" (UC-24), chọn xong mới cấp token theo cửa hàng và vào màn hình chính (Web: tổng quan; App: tab Sản phẩm).
 - Thay thế: Staff vào web bị từ chối "Tài khoản không có quyền truy cập web quản trị". Cửa hàng của Staff đang ngưng hoạt động thì từ chối (BR-44).
 - TCCN:
   - UC02-1: Given tài khoản đúng, When đăng nhập, Then vào màn hình chính và lần mở app sau vẫn còn phiên.
@@ -313,7 +327,7 @@ Quy ước: mỗi use case có Tác nhân, Tiền điều kiện, Luồng chính
   - UC09-4: Given sửa tên đơn vị đang dùng, When lưu, Then sản phẩm hiển thị tên mới; hóa đơn cũ vẫn giữ tên cũ (snapshot).
 
 #### UC-10 Thêm sản phẩm (Web)
-- Luồng: 1) Sản phẩm > Thêm. 2) Nhập tên*, danh mục*, đơn vị*, giá bán*, giá nhập, tồn ban đầu, barcode (tùy chọn), cờ theo dõi tồn. 3) Lưu. 4) Hệ thống sinh `code`. Nếu KHÔNG nhập barcode: hiển thị thẻ QR xem trước và nút "In tem"; nếu có barcode: không hiện thẻ QR/nút In tem (BR-06a, BR-06b).
+- Luồng: 1) Sản phẩm > Thêm. 2) Nhập tên*, danh mục*, đơn vị*, giá bán*, giá nhập, tồn ban đầu, barcode (tùy chọn), cờ theo dõi tồn, Hạn sử dụng (tùy chọn, BR-74). 3) Lưu. 4) Hệ thống sinh `code`. Nếu KHÔNG nhập barcode: hiển thị thẻ QR xem trước và nút "In tem"; nếu có barcode: không hiện thẻ QR/nút In tem (BR-06a, BR-06b).
 - (*) bắt buộc.
 - TCCN:
   - UC10-1: Given Admin, When nhập đủ trường bắt buộc, không barcode, và Lưu, Then sản phẩm có `code` dạng SPxxxxxx duy nhất, hiện trong danh sách, QR xem trước chứa đúng `<store_code>:<code>` (BR-02), ví dụ `TH01:SP000123`, có nút "In tem".
@@ -333,6 +347,12 @@ Quy ước: mỗi use case có Tác nhân, Tiền điều kiện, Luồng chính
   - UC10-15 (vòng 7): Given tên + đơn vị trùng sản phẩm chưa xóa, When lưu, Then hiện cảnh báo BR-08 kèm sản phẩm trùng; chọn "Vẫn tạo mới" thì lưu, hủy thì ở lại form.
   - UC10-16 (vòng 7): Given giá bán = 0, When lưu, Then cảnh báo "Giá bán 0 đ" và lưu được sau xác nhận (tránh quên nhập giá).
   - UC10-17 (vòng 8): Given form Thêm/Sửa trên web, When xem, Then có khu "Ảnh sản phẩm" (UC-31) và ô tùy chọn "Mã hàng cân" (UC-32, chỉ hiện khi cửa hàng đã bật mã cân); Admin tạo xong thì trạng thái "Đã duyệt".
+  - UC10-18 (GĐ11, không hạn): Given Admin tạo SP không nhập Hạn sử dụng, When Lưu, Then DB `expiry_date` null; W08 ô HSD trống; form mở lại hiện ô trống "Không có hạn".
+  - UC10-19 (GĐ11, đặt hạn): Given Admin nhập HSD 01/12/2026, When Lưu, Then DB `2026-12-01`; mở lại form hiện `01/12/2026`; W08 hiện `01/12/2026`; không lệch ngày.
+  - UC10-20 (GĐ11, ngày sai): Given HSD 31/02/2026, `abc`, năm 1999 hoặc 2100, When Lưu, Then báo "Hạn sử dụng không hợp lệ" tại ô, API 422 `errors.expiryDate`, không tạo.
+  - UC10-21 (GĐ11, ngày đã qua): Given HSD là ngày trước hôm nay, When Lưu, Then lưu được, không cảnh báo, hiển thị như ngày thường, không nhãn "Đã hết hạn" (Q-22, Q-23).
+  - UC10-22 (GĐ11, thêm tiếp): Given lưu SP có hạn bằng "Lưu và thêm tiếp", When form mới mở, Then ô hạn trống.
+  - UC10-23 (GĐ11, tem): Given SP không barcode có hạn, When xem trước/in tem, Then tem không có hạn (Q-24).
 
 #### UC-11 Sửa sản phẩm (Web)
 - Luồng: 1) Danh sách > chọn sản phẩm > Sửa. 2) Đổi trường cho phép (mọi trường trừ `code`). 3) Lưu.
@@ -343,6 +363,11 @@ Quy ước: mỗi use case có Tác nhân, Tiền điều kiện, Luồng chính
   - UC11-4: Given hai người cùng sửa một sản phẩm, When người sau lưu bản cũ hơn, Then báo "Dữ liệu đã thay đổi, tải lại" (kiểm tra phiên bản) và không ghi đè.
   - UC11-5: Given sửa sản phẩm đã xóa mềm, When truy cập, Then không tìm thấy (404).
   - UC11-6: Given sản phẩm không barcode (có nút In tem), When thêm barcode và lưu, Then nút "In tem"/thẻ QR biến mất; xóa barcode và lưu thì nút hiện lại.
+  - UC11-7 (GĐ11, đổi hạn): Given SP có hạn, When đổi sang ngày khác và Lưu, Then W08, W09, A07, A11, A11b hiện ngày mới; nhật ký `catalog.product_update` có `changes.expiry_date` `{old,new}`.
+  - UC11-8 (GĐ11, xóa hạn): Given SP có hạn, When bấm nút x ở ô hạn và Lưu, Then DB null, không còn hiển thị hạn ở đâu; nhật ký có `{old: "yyyy-MM-dd", new: null}`.
+  - UC11-9 (GĐ11, giữ nguyên): Given SP có hạn, When PUT không có khóa `expiryDate`, Then hạn giữ nguyên.
+  - UC11-10 (GĐ11, ngày sai): Given sửa hạn thành ngày không hợp lệ, When Lưu, Then báo "Hạn sử dụng không hợp lệ", API 422, DB không đổi.
+  - UC11-11 (GĐ11, lô mới): Given SP có hạn cũ, When nhập hạn lô mới và Lưu, Then hạn cũ bị ghi đè, không giữ nhiều hạn (Q-26).
 
 #### UC-12 Xóa sản phẩm (xóa mềm) (Web)
 - Luồng: 1) Chọn sản phẩm > Xóa. 2) Hộp xác nhận nêu tên + mã. 3) Đồng ý. 4) Sản phẩm biến mất khỏi danh sách và khỏi kết quả quét.
@@ -454,6 +479,12 @@ Quy ước: mỗi use case có Tác nhân, Tiền điều kiện, Luồng chính
   - UC18-4: Given Admin sửa giá bán trên app, When quét lại sản phẩm đó, Then hiện giá mới.
   - UC18-5: Given Admin tắt cờ quyền của Staff khi Staff đang dùng app, When Staff thao tác kế tiếp, Then bị 403 và giao diện ẩn nút sau khi làm mới quyền.
   - UC18-6: Given barcode trùng hoặc thiếu trường bắt buộc, When lưu, Then báo lỗi như UC10-2, UC10-4.
+  - UC18-8 (GĐ11, đặt hạn): Given form thêm/sửa trên app (Admin hoặc Staff cờ bật), When chọn HSD 31/12/2026 và Lưu, Then DB `2026-12-31`, không lệch ngày ở A07, A11, A11b và web.
+  - UC18-9 (GĐ11, xóa hạn): Given sửa SP có hạn, When bấm "Xóa hạn" và Lưu, Then DB null, không còn dòng HSD.
+  - UC18-10 (GĐ11, duyệt): Given Staff cờ bật, When tạo SP kèm hạn, Then `Pending` và có hạn; When sửa hạn SP `Approved`, Then vẫn `Approved`, không cần duyệt lại (BR-60).
+  - UC18-11 (GĐ11, Staff cờ tắt): Given Staff cờ tắt, When xem A07/A11, Then thấy hạn nhưng không có nút sửa; PUT đổi hạn thì 403.
+  - UC18-12 (GĐ11, offline): Given Admin đặt hạn cho SP X, app đã đồng bộ, When tắt mạng và quét X, Then A07 offline hiện "HSD: dd/MM/yyyy" đúng ngày (BR-65, BR-74).
+  - UC18-13 (GĐ11, ngày sai): Given HSD không hợp lệ, When Lưu, Then báo "Hạn sử dụng không hợp lệ", không lưu.
 
 #### UC-19 Quét mã có sẵn trên bao bì để tạo sản phẩm mới (App, theo quyền)
 - Luồng chính: 1) Màn quét thấy mã không có trong hệ thống (UC15-3) > bấm "Tạo sản phẩm mới" (hoặc form Thêm > "Quét barcode"). 2) Form mở với `barcode` điền sẵn, chỉ đọc (sửa được bằng quét lại). 3) Nhập tên, danh mục, đơn vị, giá bán... 4) Lưu. 5) Hệ thống tạo sản phẩm với `code` mới và `barcode` đã quét. 6) Tùy chọn: "Thêm vào giỏ ngay" nếu đang ở chế độ bán.
@@ -475,6 +506,7 @@ Quy ước: mỗi use case có Tác nhân, Tiền điều kiện, Luồng chính
   - UC19-2: Given lưu hợp lệ, When quét lại đúng mã bao bì đó, Then ra sản phẩm vừa tạo, có `code` SPxxxxxx riêng.
   - UC19-3: Given quét barcode đã gắn cho sản phẩm khác, When vào luồng này, Then không mở form tạo mà mở thông tin sản phẩm hiện có.
   - UC19-4: Given Staff cờ tắt, When quét mã lạ, Then không có nút tạo; chỉ thấy "Không tìm thấy sản phẩm, báo chủ cửa hàng".
+  - UC19-16 (GĐ11): Given form tạo nhanh từ mã lạ, When xem, Then có ô "Hạn sử dụng" tùy chọn (thu gọn, mặc định trống, không bắt buộc); bỏ trống thì lưu được, `expiry_date` null; nhập 01/12/2026 thì lưu đúng ngày (BR-74). Bao bì chỉ ghi tháng/năm thì người nhập tự chọn ngày cuối tháng (Q-25).
   - UC19-5: Given hai nhân viên cùng tạo sản phẩm với một barcode, When cả hai lưu, Then người thứ hai nhận lỗi trùng; DB chỉ có 1 sản phẩm.
   - UC19-6: Given mã quét có ký tự không hợp lệ hoặc dài > 14 ký tự (mã QR lạ như URL), When lưu làm barcode, Then báo "Mã không hợp lệ làm barcode".
   - UC19-7: Given quét tem nội bộ dạng `TH01:SP...` không tồn tại, When vào luồng tạo, Then không cho dùng làm barcode (chứa dấu `:`).

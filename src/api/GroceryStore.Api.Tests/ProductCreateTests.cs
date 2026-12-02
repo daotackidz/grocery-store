@@ -20,7 +20,7 @@ public class ProductCreateTests(PostgresFixture pg) : ApiTestBase(pg)
 
     private async Task<object> Body(string store, string name = "Sản phẩm thử", decimal price = 10000, decimal? cost = null, string? barcode = null, int? qty = null, bool? track = null) => new
     {
-        name, categoryId = await CategoryId(store, "Đồ uống"), unitId = await UnitId(store, "Chai"), salePrice = price, costPrice = cost, barcode, stockQty = qty, trackStock = track,
+        name, categoryId = await CategoryId(store, "Đồ uống"), unitId = await UnitId(store, "Chai"), salePrice = price, costPrice = cost, barcode, stockQty = qty, trackStock = track ?? true,
     };
 
     private async Task<HttpResponseMessage> Create(string token, string store = "TH01", string name = "Sản phẩm thử", decimal price = 10000, decimal? cost = null,
@@ -55,6 +55,15 @@ public class ProductCreateTests(PostgresFixture pg) : ApiTestBase(pg)
         Assert.Equal("catalog.product_create", row["action"]);
         Assert.Equal("Success", row["result"]);
         Assert.Equal(id.ToString(), row["entity_id"]);
+    }
+
+    [Fact]
+    public async Task Create_without_trackStock_defaults_to_untracked()
+    {
+        var response = await Post("/api/products", new { name = "Mặc định", categoryId = await CategoryId("TH01", "Đồ uống"), unitId = await UnitId("TH01", "Chai"), salePrice = 1000, stockQty = 9 }, await AdminA());
+        var body = Product(await Json(response));
+        Assert.False(body.GetProperty("trackStock").GetBoolean());
+        Assert.Equal(0, body.GetProperty("stockQty").GetInt32());
     }
 
     [Fact]

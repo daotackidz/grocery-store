@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace GroceryStore.Api.Features.Catalog;
 
 public record CatalogItemDto(long Id, string Code, string? Barcode, string? ScaleCode, string Name, long UnitId, string UnitName, decimal SalePrice, string ApprovalStatus, string? ThumbUrl,
-    DateTimeOffset? ImageExpiresAt, bool ImageUnavailable);
+    DateTimeOffset? ImageExpiresAt, bool ImageUnavailable, string? ExpiryDate = null);
 public record CatalogScaleDto(bool ScaleEnabled, string ScalePrefix, int ScalePriceUnit);
 public record CatalogSyncResponse(List<CatalogItemDto> Upserts, List<long> RemovedIds, string? NextCursor, DateTime NextSince, CatalogScaleDto Scale);
 
@@ -69,7 +69,7 @@ public class CatalogSyncController(AppDbContext db, ICurrentStore store, ImageLi
         }
 
         var upserts = rows.Where(r => r.p.IsLive).Select(r => { var img = images.For(r.p); return new CatalogItemDto(r.p.Id, r.p.Code, r.p.Barcode, r.p.ScaleCode, r.p.Name, r.p.UnitId, r.UnitName,
-            r.p.SalePrice, r.p.ApprovalStatus.ToString(), img.ThumbUrl, img.ImageExpiresAt, img.ImageUnavailable); }).ToList();
+            r.p.SalePrice, r.p.ApprovalStatus.ToString(), img.ThumbUrl, img.ImageExpiresAt, img.ImageUnavailable, ProductMapper.ExpiryText(r.p.ExpiryDate)); }).ToList();
         var removed = rows.Where(r => !r.p.IsLive).Select(r => r.p.Id).ToList();
         var st = await db.Stores.AsNoTracking().FirstAsync(s => s.Id == store.StoreId, ct);
         return Ok(new CatalogSyncResponse(upserts, removed, next, nextSince, new CatalogScaleDto(st.ScaleEnabled, st.ScalePrefix.Trim(), st.ScalePriceUnit)));

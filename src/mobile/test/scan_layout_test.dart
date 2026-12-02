@@ -59,6 +59,7 @@ Future<void> pumpA04(WidgetTester t, Size size, double scale) async {
     ),
   );
   await t.pumpAndSettle();
+  await openSellMode(t);
 }
 
 Rect r(WidgetTester t, String key) => t.getRect(find.byKey(Key(key)));

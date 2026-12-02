@@ -63,8 +63,10 @@ Future<void> pumpProductsTab(
       child: const GroceryApp(),
     ),
   );
-  await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('nav_products')));
+  // Tab Sản phẩm mở ngay khi vào app; request treo nên không dùng pumpAndSettle
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
 }
 
 DioException connectionError(RequestOptions o) =>

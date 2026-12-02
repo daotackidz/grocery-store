@@ -339,3 +339,82 @@ describe('ProductForm mã hàng cân (T-432)', () => {
     expect(el.textContent).toContain('Mã hàng cân đã dùng cho sản phẩm Cá');
   });
 });
+
+describe('ProductForm hạn sử dụng (T-1105)', () => {
+  afterEach(() => localStorage.clear());
+
+  it('chọn 01/12/2026 gửi "2026-12-01"; nhận "2026-12-01" hiện 01/12/2026; xóa gửi null', () => {
+    const { f, ctrl } = setup();
+    f.detectChanges();
+    f.componentInstance.form.controls.expiryDate.setValue(new Date(2026, 11, 1));
+    f.componentInstance.save();
+    let r = ctrl.expectOne('/api/products/7');
+    expect(r.request.body.expiryDate).toBe('2026-12-01');
+    r.flush({ product: { ...product, version: 4, expiryDate: '2026-12-01' }, warnings: [] });
+    f.detectChanges();
+    expect((f.nativeElement.querySelector('#pexpiry') as HTMLInputElement).value).toBe('01/12/2026');
+    f.componentInstance.form.controls.expiryDate.setValue(null);
+    f.componentInstance.save();
+    r = ctrl.expectOne('/api/products/7');
+    expect(r.request.body.expiryDate).toBeNull();
+    expect('expiryDate' in r.request.body).toBe(true);
+  });
+
+  it('422 errors.expiryDate hiện dưới ô', () => {
+    const { f, ctrl } = setup();
+    f.componentInstance.save();
+    ctrl.expectOne('/api/products/7').flush({ errors: { expiryDate: ['Hạn sử dụng không hợp lệ.'] } }, { status: 422, statusText: 'x' });
+    expect(f.componentInstance.err('expiryDate')).toBe('Hạn sử dụng không hợp lệ.');
+  });
+
+  it('BUG-051: gõ tay 31/02/2026 báo lỗi tại ô và không gọi API; sửa lại ngày đúng thì lưu được', () => {
+    const { f, ctrl } = setup();
+    f.detectChanges();
+    const input = f.nativeElement.querySelector('#pexpiry') as HTMLInputElement;
+    input.value = '31/02/2026';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    f.componentInstance.form.controls.expiryDate.markAsTouched();
+    f.componentInstance.save();
+    ctrl.expectNone('/api/products/7');
+    f.detectChanges();
+    expect(f.componentInstance.err('expiryDate')).toBe('Hạn sử dụng không hợp lệ.');
+    expect((f.nativeElement as HTMLElement).textContent).toContain('Hạn sử dụng không hợp lệ.');
+    f.componentInstance.form.controls.expiryDate.setValue(new Date(2026, 11, 1));
+    f.componentInstance.save();
+    expect(ctrl.expectOne('/api/products/7').request.body.expiryDate).toBe('2026-12-01');
+  });
+
+  it('BUG-051: xóa chữ trong ô thì hợp lệ và lưu không hạn', () => {
+    const { f, ctrl } = setup();
+    f.detectChanges();
+    const input = f.nativeElement.querySelector('#pexpiry') as HTMLInputElement;
+    input.value = '31/02/2026';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(f.componentInstance.form.controls.expiryDate.invalid).toBe(true);
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    f.componentInstance.save();
+    expect(ctrl.expectOne('/api/products/7').request.body.expiryDate).toBeNull();
+  });
+
+  it('Lưu và thêm tiếp làm trống ô hạn', () => {
+    localStorage.setItem('grocery.session', JSON.stringify({ accessToken: 't', refreshToken: 'r', store: { id: 1, storeCode: 'TH01', name: 'A', color: '#D97757', isActive: true },
+      user: { id: 1, username: 'a', fullName: 'A', email: 'e', role: 'Admin', canManageProducts: true, mustChangePassword: false } }));
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService, ConfirmationService,
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => null } } } }],
+    });
+    const f = TestBed.createComponent(ProductForm);
+    const ctrl = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    ctrl.expectOne('/api/categories').flush({ items: [{ id: 1, name: 'A' }] });
+    ctrl.expectOne('/api/units').flush({ items: [{ id: 1, name: 'hộp' }] });
+    ctrl.expectOne('/api/stores/current/scale-settings').flush({ scaleEnabled: false, scalePrefix: '20', scalePriceUnit: 1 });
+    f.componentInstance.form.patchValue({ name: 'Mì', categoryId: 1, unitId: 1, salePrice: 5000, expiryDate: new Date(2026, 11, 1) });
+    f.componentInstance.save(true);
+    const r = ctrl.expectOne('/api/products');
+    expect(r.request.body.expiryDate).toBe('2026-12-01');
+    r.flush({ product: { ...product, id: 9, name: 'Mì' }, warnings: [] });
+    expect(f.componentInstance.form.getRawValue().expiryDate).toBeNull();
+  });
+});

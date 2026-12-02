@@ -48,6 +48,7 @@
           <th pSortableColumn="salePrice" class="tnum">Giá bán <p-sortIcon field="salePrice" /></th>
           @if (showCost()) { <th class="tnum">Giá nhập</th> }
           <th pSortableColumn="stockQty">Tồn <p-sortIcon field="stockQty" /></th>
+          <th style="width: 104px">HSD</th>
           <th>Hành động</th>
         </tr>
       </ng-template>
@@ -59,6 +60,7 @@
           <td class="name-cell">
             <span class="name" [title]="p.name">{{ p.name }}</span>
             @if (p.approvalStatus === 'Pending') { <p-tag class="pending-tag" severity="warn" value="Chờ duyệt" /> }
+            <span class="meta-sub">{{ p.categoryName }} · {{ p.unitName }}</span>
             @if (p.barcode) { <span class="barcode">{{ p.barcode }}</span> }
           </td>
           <td class="hide-md">{{ p.categoryName }}</td>
@@ -70,6 +72,7 @@
             @if (s.level === 'ok' || s.level === 'none') { <span class="tnum-l">{{ s.text }}</span> }
             @else { <p-tag [severity]="s.level === 'out' ? 'danger' : 'warn'" [value]="s.text" /> }
           </td>
+          <td class="nw tnum-d">{{ formatIsoDate(p.expiryDate) }}</td>
           <td class="nw">
             <p-button icon="pi pi-pencil" [text]="true" severity="secondary" ariaLabel="Sửa" title="Sửa" [routerLink]="['/san-pham', p.id]" />
             @if (showCost() && p.trackStock && p.approvalStatus !== 'Pending') {
@@ -83,7 +86,7 @@
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td [attr.colspan]="showCost() ? 10 : 9">
+        <tr><td [attr.colspan]="showCost() ? 11 : 10">
           @if (filterCount()) {
             <div class="empty"><i class="pi pi-inbox" aria-hidden="true"></i><span>Không có kết quả, thử bỏ bớt bộ lọc</span>
               <p-button label="Xóa lọc" severity="secondary" [outlined]="true" (onClick)="clearFilters()" /></div>
